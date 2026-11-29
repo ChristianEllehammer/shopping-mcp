@@ -219,7 +219,10 @@ def processed(product: Any) -> str | None:
 
 
 def is_oeko(product: Any) -> bool:
-    return bool(OEKO_RE.search(f"{get(product, 'name')} {get(product, 'brand') or ''}"))
+    """The store's øko mark ("Økologi", "Øko (dansk)", "Økomærket EU"), else the word."""
+    marks = product.get("labels") if isinstance(product, dict) else getattr(product, "labels", ())
+    marked = any(str(m).lower().startswith("øko") for m in marks or ())
+    return marked or bool(OEKO_RE.search(f"{get(product, 'name')} {get(product, 'brand') or ''}"))
 
 
 def _compound(word: str, token: str) -> bool:

@@ -27,6 +27,8 @@ class Product:
     campaign: str | None = None  # the store's offer list, e.g. "Priskup", "Skarp pris", "Gratis"
     max_per_order: int | None = None  # offer limit, e.g. 1 for a free gift
     price_over_limit: Decimal | None = None  # price per pack above the offer limit
+    # The store's own marks, as the store writes them: "Økologi", "Nøglehulsmærket" (ADR 0019)
+    labels: list[str] = field(default_factory=list)
 
 
 @dataclass

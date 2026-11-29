@@ -26,6 +26,19 @@ Every product from `search_products` and `list_offers` has the same fields. Thre
 | `offer_until` (last day of the offer, ISO date) | from `search_products`; nemlig's offer lists (`list_offers`) do not say, so `null` | always `null`: BilkaToGo does not say | always, from the price period |
 | `price_over_limit` (price per pack above `max_per_order`) | `null` | `null` | when REMA states a price above the offer limit |
 
+Every product also has `labels`: the store's own marks, as the store writes them ([ADR 0019](adr/0019-labels-are-the-stores-own-marks.md)). An empty list when the store sends none. A mark is not an offer: nemlig's "Discount" and "Prismatch" are price marks.
+
+| | nemlig | BilkaToGo | REMA 1000 |
+|---|---|---|---|
+| Organic | `Øko (dansk)`, `Øko (europæisk)` | `Økomærket DK`, `Økomærket EU` | `Økologi` |
+| Danish | `Produceret i Danmark` | `Dansk` | `Dansk` |
+| Keyhole | `Nøglehulsmærket` | `Nøglehulsmærket` | `Nøglehul` |
+| Lactose free | `Laktosefri` | `Laktosefri` | `Laktose fri` |
+| Gluten free | `Glutenfri` | `Glutenfri` | `Gluten fri` |
+| Animal welfare | `Bedre dyrevelfærd (1 hjerte)` to `(3 hjerter)` | none | `Bedre dyrevelfærd 1` to `3` |
+
+The stores have more marks than these (Fairtrade, MSC, Vegansk, Frost). They pass through too.
+
 `compare_basket` candidates list only the facts that are known, to stay short.
 
 What it can **never** do: place an order, pay, read cards, choose a delivery time or change the address. That code does not exist, and a test fails if it shows up. See [ADR 0001](adr/0001-the-human-always-pays.md).
