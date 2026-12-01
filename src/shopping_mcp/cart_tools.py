@@ -45,7 +45,7 @@ def _whole(value: Any) -> Any:
 Count = Annotated[int, BeforeValidator(_whole)]
 Quantities = Annotated[
     dict[str, Count],
-    Field(description='Product id → absolute count, e.g. {"5012345": 2, "5098765": 0}.'),
+    Field(description='Vare-id → absolut antal, fx {"5012345": 2, "5098765": 0}.'),
 ]
 
 
@@ -53,15 +53,15 @@ Quantities = Annotated[
 async def get_cart(
     store: Annotated[
         str | None,
-        Field(description='One store: "nemlig", "bilkatogo" or "rema1000". Leave out for all.'),
+        Field(description='Én butik: "nemlig", "bilkatogo" eller "rema1000". Udelad for alle.'),
     ] = None,
 ) -> dict:
-    """Show the cart as it is now: lines, fees, total, whether the minimum order is met and `url`, the
-    store's cart page where the human checks the cart and pays: give it to the human. With `store`
-    that store's cart; without, every store's cart keyed by store name, a failing store
-    (e.g. no login) as {"error": ...} next to the others. REMA 1000: the cart is the shopping
-    list "shopping-mcp" in REMA's app, where the human orders. Use it before set_cart_quantities to
-    see what is there; for past orders use get_orders."""
+    """Vis kurven, som den er nu: linjer, gebyrer, total, om minimumskøb er opfyldt og `url`, butikkens
+    kurvside, hvor brugeren tjekker kurven og betaler: giv den til brugeren. Med `store` den
+    butiks kurv; uden, hver butiks kurv under butikkens navn, en butik der fejler (fx intet login)
+    som {"error": ...} ved siden af de andre. REMA 1000: kurven er indkøbslisten "shopping-mcp"
+    i REMAs app, hvor brugeren bestiller. Brug den før set_cart_quantities for at se, hvad der
+    ligger; til tidligere ordrer brug get_orders."""
     if store is not None:
         return _out(await _call(store, "cart"))
     return _out(await _each(_names(None), links.cart))
@@ -69,7 +69,11 @@ async def get_cart(
 
 @_tool(WRITE)
 async def set_cart_quantities(store: StoreName, items: Quantities) -> dict:
-    """Set ABSOLUTE quantities in one store's cart (0 removes the product). Never orders or pays. Product ids come from search_products, compare_basket or list_offers. Returns a result per product and the new cart with its `url`: give the human that link to check and pay. REMA 1000: sets the shopping list "shopping-mcp", never another list."""
+    """Sæt ABSOLUTTE antal i en butiks kurv (0 fjerner varen). Bestiller og betaler aldrig. Vare-id'er
+    kommer fra search_products, compare_basket eller list_offers. Giver et resultat pr. vare og den
+    nye kurv med sin `url`: giv brugeren det link til at tjekke og betale. REMA 1000: sætter
+    indkøbslisten "shopping-mcp", aldrig en anden liste. Slået fra som standard: brugeren skal sætte
+    SHOPPING_ALLOW_CART_WRITES=1, ellers svarer værktøjet med en forklaring."""
     if not items:
         raise ToolError("Ingen varer angivet.")
     if len(items) > MAX_ITEMS:
@@ -85,31 +89,34 @@ async def set_cart_quantities(store: StoreName, items: Quantities) -> dict:
 @_tool(ADD)
 async def add_recipe_to_cart(
     store: StoreName,
-    recipe: Annotated[str, Field(description="The recipe's link or id, as given to get_recipe.")],
+    recipe: Annotated[
+        str, Field(description="Opskriftens link eller id, som givet til get_recipe.")
+    ],
     persons: Annotated[
-        int | None, Field(description="People to cook for, 2-12. Leave out for the recipe's own.")
+        int | None, Field(description="Antal personer, 2-12. Udelad for opskriftens egne.")
     ] = None,
     skip: Annotated[
-        list[str] | None, Field(description="Ingredient names or product ids to leave out.")
+        list[str] | None, Field(description="Ingrediensnavne eller vare-id'er, der udelades.")
     ] = None,
     swap: Annotated[
         dict[str, str] | None,
-        Field(description="Ingredient name or product id → the alternative's product id."),
+        Field(description="Ingrediensnavn eller vare-id → alternativets vare-id."),
     ] = None,
     include: Annotated[
-        list[str] | None, Field(description='`have_at_home` items to buy anyway, e.g. ["olie"].')
+        list[str] | None,
+        Field(description='`have_at_home`-varer, der købes alligevel, fx ["olie"].'),
     ] = None,
 ) -> dict:
-    """Put a recipe's products in one store's cart, as get_recipe shows them.
-    ASK THE HUMAN FIRST: show the list from get_recipe and get a yes. Never orders or pays.
-    Adds to what is already in the cart, so calling it twice adds twice.
-    `have_at_home` items (salt, oil) are left out unless named in `include`. `skip` leaves out
-    ingredients; `swap` maps an ingredient (or product id) to one of its alternatives' product
-    ids. Names: ingredient or product id. Returns before/added/after per product, the skipped
-    items and the new cart. Check `ok` per product: a store can refuse some lines; tell the
-    human which ones failed. BilkaToGo: one pack per product; `persons` is not used.
-    REMA 1000: the cart is the shopping list "shopping-mcp"; `persons` is not used, the packs are
-    for the recipe's own persons."""
+    """Læg en opskrifts varer i en butiks kurv, som get_recipe viser dem.
+    SPØRG BRUGEREN FØRST: vis listen fra get_recipe og få et ja. Bestiller og betaler aldrig.
+    Lægger oven i det, der allerede er i kurven, så to kald lægger to gange.
+    `have_at_home` (salt, olie) udelades, medmindre de nævnes i `include`. `skip` udelader
+    ingredienser; `swap` kobler en ingrediens (eller vare-id) til et af dens alternativers vare-id.
+    Navne: ingrediens eller vare-id. Giver før/tilføjet/efter pr. vare, de udeladte og den nye
+    kurv. Tjek `ok` pr. vare: en butik kan afvise nogle linjer; sig til brugeren hvilke. BilkaToGo:
+    én pakke pr. vare; `persons` bruges ikke. REMA 1000: kurven er indkøbslisten "shopping-mcp";
+    `persons` bruges ikke, pakkerne er til opskriftens egne personer. Slået fra som standard:
+    kræver SHOPPING_ALLOW_CART_WRITES=1."""
     details = await _call(store, "recipe", recipe, _persons(persons))
     try:
         lines, skipped = recipe_cart.plan(details, skip, swap, include)
@@ -131,10 +138,10 @@ async def add_recipe_to_cart(
 
 @_tool(READ)
 async def get_delivery_info(store: StoreName) -> dict:
-    """Show the delivery the human has already chosen in one store: time, edit deadline and next
-    free day, plus fees and minimum order. `delivery_mode` is "home", "pickup" (BilkaToGo,
-    REMA 1000, with `pickup_store`) or null when unknown; the time is null when none is chosen.
-    To see free times to choose from, use list_delivery_slots. Only reads."""
+    """Vis den levering, brugeren allerede har valgt i en butik: tid, ændringsfrist og næste ledige
+    dag, samt gebyrer og minimumskøb. `delivery_mode` er "home", "pickup" (BilkaToGo, REMA 1000,
+    med `pickup_store`) eller null, når det er ukendt; tiden er null, når ingen er valgt. Til
+    ledige tider, brug list_delivery_slots. Kun læsning."""
     info, terms = await asyncio.gather(_call(store, "delivery_info"), _call(store, "terms"))
     return _out({"delivery": info, "terms": terms})
 
@@ -142,14 +149,14 @@ async def get_delivery_info(store: StoreName) -> dict:
 @_tool(READ)
 async def list_delivery_slots(
     stores: StoreNames = None,
-    days: Annotated[int, Field(description="Days ahead to look, 1-14.")] = 7,
+    days: Annotated[int, Field(description="Dage frem at se på, 1-14.")] = 7,
 ) -> dict:
-    """List free delivery times for the next `days` days with the delivery fee per slot, in time
-    order, plus the 3 cheapest per store. nemlig: "Personlig" (you are home) or "Fleksibel"
-    (left at the door). BilkaToGo: one flat fee, night delivery, or pickup times ("Afhentning")
-    when the cart is set to pickup. REMA 1000: Køb & Hent times in the store chosen at login, no
-    fee. Only reads: it never chooses a time, store or mode. The human chooses on the store's
-    website. For the time already chosen, use get_delivery_info."""
+    """List ledige leveringstider de næste `days` dage med leveringsgebyr pr. tid, i tidsorden, samt
+    de 3 billigste pr. butik. nemlig: "Personlig" (du er hjemme) eller "Fleksibel" (stilles ved
+    døren). BilkaToGo: ét fast gebyr, nattelevering eller afhentningstider ("Afhentning"), når
+    kurven er sat til afhentning. REMA 1000: Køb & Hent-tider i den butik, der blev valgt ved login,
+    uden gebyr. Kun læsning: den vælger aldrig tid, butik eller leveringsform. Brugeren vælger på
+    butikkens hjemmeside. Til den allerede valgte tid, brug get_delivery_info."""
     days = max(1, min(days, MAX_DAYS))
     return _out(await _each(_names(stores), lambda s: _slots(s, days)))
 
@@ -165,11 +172,11 @@ async def _slots(store: registry.Store, days: int) -> dict:
 @_tool(READ)
 async def get_orders(
     store: StoreName,
-    limit: Annotated[int, Field(description="Orders to return, 1-25.")] = 10,
+    limit: Annotated[int, Field(description="Antal ordrer, 1-25.")] = 10,
 ) -> dict:
-    """List the human's past orders in one store, newest first: id, status, date and total. Use it for
-    "what do we usually buy"; then get_order with an id for the products. nemlig and BilkaToGo;
-    needs a login. Only reads."""
+    """List brugerens tidligere ordrer i en butik, nyeste først: id, status, dato og total. Brug den til
+    "hvad plejer vi at købe"; derefter get_order med et id for varerne. nemlig og BilkaToGo; kræver
+    login. Kun læsning."""
     limit = max(1, min(limit, MAX_RESULTS))
     return _out({"orders": await _call(store, "orders", limit)})
 
@@ -177,9 +184,9 @@ async def get_orders(
 @_tool(READ)
 async def get_order(
     store: StoreName,
-    order_id: Annotated[str, Field(description="The order's `id` from get_orders.")],
+    order_id: Annotated[str, Field(description="Ordrens `id` fra get_orders.")],
 ) -> dict:
-    """Show one past order with every product bought: name, product id, count and price. Get the
-    id from get_orders first. The product ids work in set_cart_quantities to buy the same again.
-    nemlig and BilkaToGo; needs a login. Only reads."""
+    """Vis én tidligere ordre med alle købte varer: navn, vare-id, antal og pris. Hent id'et fra
+    get_orders først. Vare-id'erne virker i set_cart_quantities til at købe det samme igen.
+    nemlig og BilkaToGo; kræver login. Kun læsning."""
     return _out(await _call(store, "order", order_id))

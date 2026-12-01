@@ -31,33 +31,33 @@ from shopping_mcp.stores import OFFER_CATEGORIES
 
 @_tool(READ)
 async def search_products(
-    query: Annotated[str, Field(description='What to find, in Danish, e.g. "letmælk".')],
+    query: Annotated[str, Field(description='Hvad der søges efter, på dansk, fx "letmælk".')],
     stores: StoreNames = None,
-    limit: Annotated[int, Field(description="Products per store, 1-25.")] = 10,
+    limit: Annotated[int, Field(description="Varer pr. butik, 1-25.")] = 10,
     sort: Annotated[
         Literal["relevance", "price", "unit_price"],
-        Field(description='"unit_price" is per kg/l/stk.'),
+        Field(description='"unit_price" er pr. kg/l/stk.'),
     ] = "relevance",
 ) -> dict:
-    """Search products in one or more stores. Returns price, price per kg/l, offers and EAN when
-    known. Stores rank by relevance and put cheap products far down: when the human asks for the
-    cheapest, use sort="unit_price" (per kg/l/stk) or "price". For a whole shopping list, use
-    compare_basket."""
+    """Søg varer i en eller flere butikker. Giver pris inkl. moms, pris pr. kg/l, tilbud og EAN,
+    når den kendes. Butikkerne rangerer efter relevans og lægger billige varer langt nede: når
+    brugeren vil have det billigste, brug sort="unit_price" (pr. kg/l/stk) eller "price". Til en
+    hel indkøbsliste, brug compare_basket."""
     limit = max(1, min(limit, MAX_RESULTS))
     return _out(await _each(_names(stores), lambda s: compare.search(s, query, limit, sort)))
 
 
 @_tool(READ)
 async def search_recipes(
-    query: Annotated[str, Field(description='Words to search for, e.g. "kylling karry".')],
+    query: Annotated[str, Field(description='Søgeord, fx "kylling karry".')],
     stores: StoreNames = None,
-    limit: Annotated[int, Field(description="Recipes per store, 1-25.")] = 5,
+    limit: Annotated[int, Field(description="Opskrifter pr. butik, 1-25.")] = 5,
 ) -> dict:
-    """Find the stores' own recipes, e.g. "kylling karry". Returns name and link.
-    Use it when the human names a dish; to browse by tag or category, use list_recipes.
-    Use get_recipe for time, persons and the products to buy.
-    nemlig and REMA 1000: BilkaToGo has no recipe search, use list_recipes with `category`
-    there."""
+    """Find butikkernes egne opskrifter, fx "kylling karry". Giver navn og link.
+    Brug den, når brugeren nævner en ret; til at bladre efter tag eller kategori, brug list_recipes.
+    Brug get_recipe til tid, personer og de varer, der skal købes.
+    nemlig og REMA 1000: BilkaToGo har ingen opskriftssøgning, brug list_recipes med `category`
+    dér."""
     limit = max(1, min(limit, MAX_RESULTS))
     return _out(await _each(_names(stores), lambda s: s.recipes(query, limit)))
 
@@ -66,22 +66,22 @@ async def search_recipes(
 async def get_recipe(
     store: StoreName,
     recipe: Annotated[
-        str, Field(description="The recipe's link or id from search_recipes or list_recipes.")
+        str, Field(description="Opskriftens link eller id fra search_recipes eller list_recipes.")
     ],
     persons: Annotated[
-        int | None, Field(description="People to cook for, 2-12. Leave out for the recipe's own.")
+        int | None, Field(description="Antal personer, 2-12. Udelad for opskriftens egne.")
     ] = None,
 ) -> dict:
-    """The products to buy for one of the store's recipes, as on its "Se varer og læg i kurv":
-    per ingredient the store's product, packs for `persons` and alternatives. `have_at_home`
-    items (salt, oil) are what the store assumes you have: left out of `total`, ask first.
-    Also `image`, `description`, `method`, `tip`. Scale `ingredients` from `ingredients_persons`.
-    `recipe` is the recipe's link or id from search_recipes or list_recipes. Put the products
-    in the cart with add_recipe_to_cart after the human says yes.
-    BilkaToGo: one pack per product, no alternatives; `persons` is fixed (null for pieces).
-    REMA 1000: no login needed; packs for the recipe's own persons, `persons` is not used; no
-    alternatives; an ingredient REMA has no product for is in `ingredients` only.
-    `missing`: product ids not sold at the address: say so to the human."""
+    """De varer, der skal købes til en af butikkens opskrifter, som på butikkens "Se varer og læg i
+    kurv": pr. ingrediens butikkens vare, pakker til `persons` og alternativer. `have_at_home`
+    (salt, olie) er det, butikken antager, du har: de er ikke med i `total`, spørg først.
+    Også `image`, `description`, `method`, `tip`. Skalér `ingredients` fra `ingredients_persons`.
+    `recipe` er opskriftens link eller id fra search_recipes eller list_recipes. Læg varerne i
+    kurven med add_recipe_to_cart, når brugeren har sagt ja.
+    BilkaToGo: én pakke pr. vare, ingen alternativer; `persons` er fast (null ved stykantal).
+    REMA 1000: intet login nødvendigt; pakker til opskriftens egne personer, `persons` bruges
+    ikke; ingen alternativer; en ingrediens uden vare hos REMA står kun i `ingredients`.
+    `missing`: vare-id'er, der ikke sælges på adressen: sig det til brugeren."""
     return _out(await _call(store, "recipe", recipe, _persons(persons)))
 
 
@@ -89,73 +89,74 @@ async def get_recipe(
 async def list_recipes(
     stores: StoreNames = None,
     tags: Annotated[
-        list[str] | None, Field(description='Every tag must match, e.g. ["Familievenlig"].')
+        list[str] | None, Field(description='Alle tags skal passe, fx ["Familievenlig"].')
     ] = None,
     category: Annotated[
         str | None,
         Field(
-            description='e.g. "aftensmad", "frokost", "juleopskrifter/julefrokost" or "madplan" '
-            "(the store's week plans). Leave out for the default."
+            description='fx "aftensmad", "frokost", "juleopskrifter/julefrokost" eller "madplan" '
+            "(butikkens ugeplaner). Udelad for standarden."
         ),
     ] = None,
     limit: Annotated[
         int,
         Field(
-            description=f"Recipes per store, 1-{MAX_RECIPES}; with `ingredients` or `without` "
-            f"1-{MAX_RESULTS}, a higher one is cut to {MAX_RESULTS}."
+            description=f"Opskrifter pr. butik, 1-{MAX_RECIPES}; med `ingredients` eller `without` "
+            f"1-{MAX_RESULTS}, et højere tal skæres til {MAX_RESULTS}."
         ),
     ] = 20,
     offset: Annotated[
         int | None,
-        Field(description="Skip this many recipes per store, to read the next page (default 0)."),
+        Field(
+            description="Spring så mange opskrifter over pr. butik, for at læse næste side (standard 0)."
+        ),
     ] = None,
     ingredients: Annotated[
         bool,
         Field(
-            description="true: each recipe comes with its ingredient lines. With it, at most "
-            f"{MAX_RESULTS} recipes per call."
+            description="true: hver opskrift får sine ingredienslinjer. Så højst "
+            f"{MAX_RESULTS} opskrifter pr. kald."
         ),
     ] = False,
     without: Annotated[
         list[str] | None,
         Field(
-            description='Words the household does not eat, e.g. ["oregano", "fisk"]: each '
-            "recipe gets `hits`, its name and ingredient lines that hold one. Removes nothing."
+            description='Ord husstanden ikke spiser, fx ["oregano", "fisk"]: hver '
+            "opskrift får `hits`, dens navn og ingredienslinjer med et af dem. Fjerner intet."
         ),
     ] = None,
 ) -> dict:
-    """Browse the store's recipes, with link, when the human has no dish in mind (for a dish by
-    name, use search_recipes). No tags or category: this week's featured
-    recipes (nemlig: "Ugens udvalgte"). With `tags`: recipes that have every tag, e.g.
-    ["Familievenlig", "Budgetvenlig"] or ["Under 30 min", "Kylling"]. nemlig's tags include
-    Under 20/30 min, Budgetvenlig, Familievenlig, Populær, Mad til flere dage, Vegetarisk,
-    Kylling, Fisk, Oksekød, Gris and cuisines; an unknown tag answers with the full list.
-    `category` (nemlig: aftensmad by default, frokost, madpakke, morgenmad, ...; a
-    sub-category by name or with its parent, e.g. "julefrokost" or
-    "juleopskrifter/julefrokost"; an unknown one answers with nemlig's list).
-    To read every recipe in a tag or category: ask again with `offset` raised by `limit`, the
-    same `limit` each time, until a store gives fewer than `limit`.
-    To pick by what is in the dish (what the household does not eat, what is in the fridge, few
-    ingredients): `ingredients` true gives each recipe its ingredient lines, as the store
-    wrote them (null with `ingredients_reason` when the store did not give them). You judge:
-    salmon is fish; a dish with one unwanted line ("1 tsk oregano") can often be cooked
-    without it. Offer that to the human as "fits if we leave out ..."; after a yes,
-    add_recipe_to_cart has `skip` and `swap`. `without` is a safety net for that: it removes
-    nothing, and gives each recipe `hits`, its name and the lines that hold one of the words
-    (inside longer words too: "løg" also hits "hvidløg"); `hits` null = the lines were not
-    read, so nothing was checked. No store has such a filter itself.
-    `category` "madplan" is the store's own week plans, the week in `group`: nemlig's "Ugens
-    madplan", earlier weeks and "Mad til flere dage" (dinners and lunch boxes in one pack; no
-    tags with it); BilkaToGo's plan for this week and the weeks before, 7 dinners each; REMA
-    1000 has no week plan and answers with its "Avisopskrifter".
-    BilkaToGo: no tags; no category is this week's "Madplan" (7 dinners); `category` is a path
-    like aftensmad or aftensmad/pastaretter, an unknown one answers with the list.
-    REMA 1000: no tags or category is "Avisopskrifter" (dinners from this week's leaflet);
-    tags are REMA's own, e.g. Aftensmad, Mad for børn, Nem hverdagsmad, Kødfri, Fisk & skaldyr,
-    and `category` is one more tag; an unknown tag answers with the list.
-    Each recipe has the store's own `tags` (BilkaToGo has none), and `time` and `persons` when
-    the store's list says them (REMA 1000; else null: get_recipe has them).
-    Use get_recipe."""
+    """Bladr i butikkens opskrifter, med link, når brugeren ikke har en bestemt ret i tankerne (til
+    en ret ved navn, brug search_recipes). Uden tags og kategori: ugens fremhævede opskrifter
+    (nemlig: "Ugens udvalgte"). Med `tags`: opskrifter, der har alle tags, fx ["Familievenlig",
+    "Budgetvenlig"] eller ["Under 30 min", "Kylling"]. nemligs tags omfatter Under 20/30 min,
+    Budgetvenlig, Familievenlig, Populær, Mad til flere dage, Vegetarisk, Kylling, Fisk, Oksekød,
+    Gris og køkkener; et ukendt tag svarer med hele listen.
+    `category` (nemlig: aftensmad som standard, frokost, madpakke, morgenmad, ...; en underkategori
+    med navn eller med sin forælder, fx "julefrokost" eller "juleopskrifter/julefrokost"; en ukendt
+    svarer med nemligs liste).
+    For at læse alle opskrifter i et tag eller en kategori: spørg igen med `offset` hævet med
+    `limit`, samme `limit` hver gang, til en butik giver færre end `limit`.
+    For at vælge efter indholdet (hvad husstanden ikke spiser, hvad der er i køleskabet, få
+    ingredienser): `ingredients` true giver hver opskrift sine ingredienslinjer, som butikken
+    skrev dem (null med `ingredients_reason`, når butikken ikke gav dem). Du vurderer: laks er
+    fisk; en ret med én uønsket linje ("1 tsk oregano") kan ofte laves uden den. Tilbyd det som
+    "passer, hvis vi udelader ..."; efter et ja har add_recipe_to_cart `skip` og `swap`. `without`
+    er et sikkerhedsnet: det fjerner intet og giver hver opskrift `hits`, dens navn og de linjer,
+    der indeholder et af ordene (også inde i længere ord: "løg" rammer også "hvidløg"); `hits`
+    null = linjerne blev ikke læst, så intet er tjekket. Ingen butik har selv et sådant filter.
+    `category` "madplan" er butikkens egne ugeplaner, ugen står i `group`: nemligs "Ugens
+    madplan", tidligere uger og "Mad til flere dage" (middage og madpakker i én pakke; ingen tags
+    hertil); BilkaToGos plan for denne uge og ugerne før, 7 middage hver; REMA 1000 har ingen
+    ugeplan og svarer med sine "Avisopskrifter".
+    BilkaToGo: ingen tags; ingen kategori er denne uges "Madplan" (7 middage); `category` er en sti
+    som aftensmad eller aftensmad/pastaretter, en ukendt svarer med listen.
+    REMA 1000: ingen tags eller kategori er "Avisopskrifter" (middage fra ugens tilbudsavis); tags
+    er REMAs egne, fx Aftensmad, Mad for børn, Nem hverdagsmad, Kødfri, Fisk & skaldyr, og
+    `category` er endnu et tag; et ukendt tag svarer med listen.
+    Hver opskrift har butikkens egne `tags` (BilkaToGo har ingen), og `time` og `persons`, når
+    butikkens liste siger dem (REMA 1000; ellers null: get_recipe har dem).
+    Brug get_recipe."""
     words = [w for w in without or [] if w.strip()]
     lines = ingredients or bool(words)
     limit = max(1, min(limit, MAX_RESULTS if lines else MAX_RECIPES))
@@ -177,26 +178,24 @@ async def list_offers(
     limit: Annotated[
         int | None,
         Field(
-            description="Without `category`: products per offer list, 1-25 (default 25). "
-            "With it: products per store, 1-100 (default 60)."
+            description="Uden `category`: varer pr. tilbudsliste, 1-25 (standard 25). "
+            "Med: varer pr. butik, 1-100 (standard 60)."
         ),
     ] = None,
     category: Annotated[
         str | None,
-        Field(description="One category: " + ", ".join(f'"{c}"' for c in OFFER_CATEGORIES) + "."),
+        Field(description="Én kategori: " + ", ".join(f'"{c}"' for c in OFFER_CATEGORIES) + "."),
     ] = None,
 ) -> dict:
-    """List this week's offers in each store, also items you would not search for. For one
-    named product, use search_products.
-    Without `category`, a first look only: nemlig's Skarp pris, Priskup, Dagstilbud, Undgå
-    madspild and gifts; the first of BilkaToGo's offers; REMA 1000's leaflet (Avisvarer). For a
-    meal plan or a shopping list, call once per `category` you buy from: every offer in it, in
-    each store.
-    Each product has price, before_price and offer_until (null when the store does not say),
-    offer_text (multi-buy, max per customer) and campaign (the store's name for the offer). A
-    product on two lists is shown once. A list the store fails to send is left out (see the
-    server log). Free gifts have price 0, max_per_order and their own product id, and are not
-    cut by `limit`."""
+    """List denne uges tilbud i hver butik, også varer man ikke ville søge efter. Til en bestemt vare,
+    brug search_products.
+    Uden `category` kun et første kig: nemligs Skarp pris, Priskup, Dagstilbud, Undgå madspild og
+    gaver; de første af BilkaToGos tilbud; REMA 1000s tilbudsavis (Avisvarer). Til en madplan eller
+    en indkøbsliste, kald én gang pr. `category` du handler i: alle tilbud deri, i hver butik.
+    Hver vare har pris inkl. moms, before_price og offer_until (null, når butikken ikke siger det),
+    offer_text (flerkøb, max pr. kunde) og campaign (butikkens navn for tilbuddet). En vare på to
+    lister vises én gang. En liste, butikken ikke sender, udelades (se serverens log). Gratis gaver
+    har pris 0, max_per_order og eget vare-id, og beskæres ikke af `limit`."""
     if category is not None:
         category = category.strip().lower()
         if category not in OFFER_CATEGORIES:
@@ -211,15 +210,13 @@ async def list_offers(
 @_tool(READ)
 async def get_nutrition(
     store: StoreName,
-    product_ids: Annotated[
-        list[str], Field(description="Product ids from the same store, up to 50.")
-    ],
+    product_ids: Annotated[list[str], Field(description="Vare-id'er fra samme butik, op til 50.")],
 ) -> dict:
-    """Nutrition per 100 g or 100 ml from the store's label: energy_kj, energy_kcal, fat,
-    saturated_fat, carbohydrate, sugar, protein, salt, fibre as strings ("0.13", "<0.5"), null
-    when the label leaves a line out. No label (often fresh meat, fruit): `nutrition` null with a
-    `reason`. Up to 50 ids from search_products, list_offers or compare_basket; duplicates are
-    removed. nemlig, BilkaToGo and REMA 1000; no login needed."""
+    """Næringsindhold pr. 100 g eller 100 ml fra butikkens varedeklaration: energy_kj, energy_kcal, fat,
+    saturated_fat, carbohydrate, sugar, protein, salt, fibre som tekst ("0.13", "<0.5"), null, når
+    deklarationen udelader en linje. Ingen deklaration (ofte frisk kød, frugt): `nutrition` null
+    med en `reason`. Op til 50 id'er fra search_products, list_offers eller compare_basket;
+    dubletter fjernes. nemlig, BilkaToGo og REMA 1000; intet login nødvendigt."""
     ids = list(dict.fromkeys(i.strip() for i in product_ids if i.strip()))  # order kept
     if not ids or len(ids) > MAX_ITEMS:
         raise ToolError(
@@ -231,18 +228,21 @@ async def get_nutrition(
 @_tool(READ)
 async def compare_basket(
     items: Annotated[
-        list[str], Field(description='One line per item with the amount, e.g. "rugbrød 1 kg".')
+        list[str], Field(description='Én linje pr. vare med mængden, fx "rugbrød 1 kg".')
     ],
     stores: StoreNames = None,
 ) -> dict:
-    """Price a shopping list in each store, e.g. ["2 x letmælk 1 l", "rugbrød", "æg 10 stk"].
-    Write the amount you need ("fior di latte 300 g"), not a pack size. Returns per item a
-    suggested product and up to 5 "candidates" (the suggestion first, one øko when found) with
-    the cost for the amount and flags: name_match, size_fits, prepared (cold cuts, smoked,
-    breaded), processed (frost/konserves), blend, oeko. The suggestion is a guess by word rules:
-    pick the candidate that fits the user, and ask when "sure" is false or none fits
-    (search_products finds more). Unknown facts and false flags are left out. Also total incl.
-    fees and minimum order met. Only reads: use set_cart_quantities with the chosen ids after."""
+    """Pris en indkøbsliste i hver butik, fx ["2 x letmælk 1 l", "rugbrød", "æg 10 stk"]. Skriv den
+    mængde, du skal bruge ("fior di latte 300 g"), ikke en pakkestørrelse. Giver pr. vare et
+    foreslået produkt og op til 5 "candidates" (forslaget først, en øko når den findes) med prisen
+    for mængden og flag: name_match, size_fits, prepared (pålæg, røget, paneret), processed
+    (frost/konserves), blend, oeko. Forslaget er et gæt efter ordregler: vælg den kandidat, der
+    passer til brugeren, og spørg, når "sure" er false, eller ingen passer (search_products finder
+    flere). Ukendte fakta og falske flag udelades. Også total inkl. gebyrer og om minimumskøb er
+    opfyldt. Kun læsning: brug set_cart_quantities med de valgte id'er bagefter. Bemærk: den
+    sammenligner kun varer, alle butikker har, og kalder en butik billigst på dem; til en streng
+    sammenligning, hvor ukendte priser og ufuldstændige kurve aldrig rangeres, brug
+    compare_offers_basket."""
     items = [i.strip() for i in items if i.strip()]
     if not items:
         raise ToolError("Indkøbslisten er tom.")

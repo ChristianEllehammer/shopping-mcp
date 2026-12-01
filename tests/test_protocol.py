@@ -55,10 +55,10 @@ async def test_write_tools_are_marked_and_never_order_or_pay():
     for tool in await _client_tools():
         if not tool["annotations"]["readOnlyHint"]:
             assert tool["annotations"]["destructiveHint"] is True, tool["name"]
-            assert "Never orders or pays." in tool["description"], tool["name"]
+            assert "betaler aldrig" in tool["description"], tool["name"]
             writes[tool["name"]] = tool["description"]
     assert set(writes) == {"set_cart_quantities", "add_recipe_to_cart"}
-    assert "ASK THE HUMAN FIRST" in writes["add_recipe_to_cart"]  # it adds a whole recipe
+    assert "SPØRG BRUGEREN FØRST" in writes["add_recipe_to_cart"]  # it adds a whole recipe
 
 
 @pytest.mark.parametrize(("tool", "args"), CALLS, ids=[c[0] for c in CALLS])

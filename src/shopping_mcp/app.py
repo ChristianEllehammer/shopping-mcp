@@ -34,10 +34,10 @@ MAX_DAYS = 14
 MIN_PERSONS, MAX_PERSONS = 2, 12  # nemlig: 2-12
 
 # Arguments many tools share. The description is what the model reads about the argument.
-StoreName = Annotated[str, Field(description='One store: "nemlig", "bilkatogo" or "rema1000".')]
+StoreName = Annotated[str, Field(description='Én butik: "nemlig", "bilkatogo" eller "rema1000".')]
 StoreNames = Annotated[
     list[str] | None,
-    Field(description='Stores to ask, e.g. ["nemlig", "rema1000"]. Leave out to ask every store.'),
+    Field(description='Butikker at spørge, fx ["nemlig", "rema1000"]. Udelad for alle butikker.'),
 ]
 
 
@@ -52,15 +52,17 @@ ADD = ToolAnnotations(  # add_recipe_to_cart: twice adds twice
 mcp = MCPServer(
     "shopping",
     instructions=(
-        "Tools for Danish grocery stores with home delivery. You can search, compare "
-        "baskets, find recipes, list delivery times and change cart quantities. You can never order or pay: the human "
-        "always does that on the store's website. "
-        "If the human is new or unsure what to ask, suggest, in their language: 'Vi har "
-        "4.000 kr. til mad om måneden. Lav ugens madplan.' Before a meal plan, if you do not "
-        "know it yet, ask at most 3 short questions: how many eat (adults, children), what "
-        "they love and never eat, and which store (or the cheapest). A monthly budget becomes "
-        "a weekly one: what is left of it divided by the weeks left in the month, this week "
-        "included, at least 1. Show that sum."
+        "Værktøjer til danske butikker med hjemmelevering. Du kan søge, sammenligne kurve og "
+        "priser (pris inkl. moms), finde opskrifter, se leveringstider og ændre antal i kurven "
+        "(kun hvis brugeren har slået det til). Du kan aldrig bestille eller betale: det gør "
+        "brugeren selv på butikkens hjemmeside. Ukendt fragt, lager eller levering er ukendt, "
+        "ikke 0 eller 'på lager': sig det til brugeren. En ufuldstændig kurv er aldrig den "
+        "billigste. Hvis brugeren er ny eller usikker på, hvad man kan spørge om, foreslå: "
+        "'Vi har 4.000 kr. til mad om måneden. Lav ugens madplan.' Før en madplan, hvis du "
+        "ikke ved det endnu, stil højst 3 korte spørgsmål: hvor mange spiser med (voksne, børn), "
+        "hvad de elsker og aldrig spiser, og hvilken butik (eller den billigste). Et månedligt "
+        "budget bliver til et ugentligt: det, der er tilbage, divideret med ugerne tilbage i "
+        "måneden, denne uge med, mindst 1. Vis det beløb."
     ),
 )
 

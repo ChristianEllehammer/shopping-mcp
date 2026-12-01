@@ -125,7 +125,9 @@ async def test_tool_is_a_write_that_is_not_idempotent():
     tool = next(t for t in await server.mcp.list_tools() if t.name == "add_recipe_to_cart")
     assert tool.annotations.read_only_hint is False
     assert tool.annotations.idempotent_hint is False
-    assert "ASK THE HUMAN FIRST" in tool.description and "twice adds twice" in tool.description
+    assert (
+        "SPØRG BRUGEREN FØRST" in tool.description and "to kald lægger to gange" in tool.description
+    )
 
 
 async def test_tool_clamps_persons(monkeypatch):
