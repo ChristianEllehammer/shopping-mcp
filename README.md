@@ -1,93 +1,87 @@
-<!-- mcp-name: io.github.NJohansen/handle-mcp -->
-<div align="center">
-
-<img src="docs/hero.svg" alt="Give AI a budget, fill it cheaply, you pay and they deliver, unpack the week, enjoy dinner" width="800">
-
 # shopping-mcp
 
-<a href="https://github.com/NJohansen/handle-mcp/stargazers"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/NJohansen/handle-mcp/stars.svg?mode=dark"><img src="https://shieldcn.dev/github/NJohansen/handle-mcp/stars.svg?mode=light" alt="GitHub stars"></picture></a>
-<a href="https://github.com/NJohansen/handle-mcp/graphs/traffic"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2FNJohansen%2Fshopping-mcp%2Fbadges%2Fclones.json&query=%24.message&label=clones&mode=dark"><img src="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2FNJohansen%2Fshopping-mcp%2Fbadges%2Fclones.json&query=%24.message&label=clones&mode=light" alt="git clones"></picture></a>
-<a href="https://pypi.org/project/shopping-mcp/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/pypi/shopping-mcp.svg?mode=dark"><img src="https://shieldcn.dev/pypi/shopping-mcp.svg?mode=light" alt="PyPI version"></picture></a>
-<a href="https://pepy.tech/projects/shopping-mcp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fpepy%2Fdt%2Fshopping-mcp.json&query=%24.message&label=downloads&mode=dark"><img src="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fpepy%2Fdt%2Fshopping-mcp.json&query=%24.message&label=downloads&mode=light" alt="PyPI downloads, all time"></picture></a>
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/license-MIT-blue.svg?mode=dark"><img src="https://shieldcn.dev/badge/license-MIT-blue.svg?mode=light" alt="license MIT"></picture></a>
-<br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/platforms-macOS_%7C_Windows_%7C_Linux-blue.svg?mode=dark"><img src="https://shieldcn.dev/badge/platforms-macOS_%7C_Windows_%7C_Linux-blue.svg?mode=light" alt="macOS, Windows, Linux"></picture>
+**Lad din AI-agent handle i [nemlig.com](https://www.nemlig.com), [BilkaToGo](https://www.bilkatogo.dk) og [REMA 1000](https://shop.rema1000.dk), og sammenlign priser på tværs af kilder.**
+En MCP-server til Claude, ChatGPT, Codex eller en anden agent. Den læser tilbud, planlægger ugen inden for dit budget og fylder den billigste kurv. **Du betaler selv.**
 
-**Let your AI agent shop at [nemlig.com](https://www.nemlig.com), [BilkaToGo](https://www.bilkatogo.dk) and [REMA 1000](https://shop.rema1000.dk).**<br>
-An MCP server for Claude, ChatGPT, Grok, Codex or any other agent. It reads the offers, plans the week on your budget and fills the cheapest cart. You pay.
+> **Dette er en fork af [handle-mcp](https://github.com/NJohansen/handle-mcp)** af Niclas Johansen (MIT-licens). Forken er uafhængig: eget navn (`shopping-mcp`), egen nøglering og egen konfigurationsmappe, ingen statistik eller telemetri, og ingen udgivelse til PyPI. Historikken fra handle-mcp er bevaret. Se [CREDITS.md](CREDITS.md) og [LICENSE](LICENSE).
 
-**[Install →](#install)** · [handlemcp.dk](https://handlemcp.dk)
+**Den kan aldrig bestille eller betale. Det gør du.** Koden findes ikke, og en test fejler, hvis den dukker op ([hvorfor](docs/adr/0001-the-human-always-pays.md)).
 
-<img src="docs/demo.png" alt="Example from the demo: the agent compares nemlig.com (693 kr), REMA 1000 (712 kr) and BilkaToGo (741 kr) and fills the cheapest cart; nothing is ordered. Prices are examples" width="800">
+**Den sender ingen statistik, aldrig.** Der er ingen telemetri i koden ([hvorfor](docs/adr/0019-no-telemetry.md)).
 
-</div>
+**Ændringer af kurven er slået fra som standard.** Sæt `SHOPPING_ALLOW_CART_WRITES=1` for at lade agenten sætte antal i kurven. Læsning virker uden.
 
-**It can never order or pay. You do.** That code does not exist, and a test fails if it shows up ([why](docs/adr/0001-the-human-always-pays.md)).
+## Sådan virker det
 
-**It sends no usage statistics, ever.** There is no telemetry code in this fork ([why](docs/adr/0019-no-telemetry.md)).
+1. **Planlæg.** Giv din agent et budget. Den læser ugens tilbud og opskrifter og planlægger måltiderne.
+2. **Sammenlign.** Den priser hele listen i hver butik: pakkestørrelser, tilbud, leveringsgebyr og minimumskøb. Priser er pr. stk. inkl. moms i DKK.
+3. **Fyld.** Hvis du har slået det til, fylder den den billigste butiks kurv med dit login. Kun kurven. (Hos REMA 1000: din indkøbsliste "shopping-mcp".)
+4. **Betal.** Du åbner butikken, tjekker kurven, vælger levering eller afhentning og betaler.
 
-## How it works
+Smag, budget og regler for måltider ligger i din egen prompt eller skill. Serveren finder og regner. [Lav din egen skill](docs/skills.md).
 
-1. **Plan.** Give your agent a budget. It reads this week's offers and the recipes, and plans the meals around them.
-2. **Compare.** It prices the whole list in every store: pack sizes, offers, delivery fee and minimum order.
-3. **Fill.** It fills the cheapest store's cart with your login. Only the cart. (At REMA 1000: your shopping list "shopping-mcp".)
-4. **Pay.** You open the store, check the cart, pick a delivery or pickup time and pay.
+## Ukendt er ukendt
 
-Taste, budget and meal rules live in your own prompt or skill. The server finds and counts. [Build your own skill](docs/skills.md).
+Fragt, lagerstatus og leveringstid, som en kilde ikke oplyser, vises som `{"unknown": true}`, aldrig som 0 eller "på lager". En kurv, hvor en vare mangler, eller hvor pris, fragt eller lager er ukendt, er `complete: false` eller har en ukendt total, og den rangeres **aldrig** som den billigste ([ADR 0020](docs/adr/0020-provider-capability-contract.md)).
 
-## Requirements
+## Krav
 
-- macOS, Linux or Windows (x64). Windows on ARM is not supported yet: a dependency (`cryptography`) has no ready-made build for it.
-- [uv](https://docs.astral.sh/uv/). It fetches Python 3.12+ if you do not have it.
-- An MCP client, Grok, Claude Code, Claude Desktop or Codex etc.
-- An account at nemlig.com or BilkaToGo with home delivery to your address, or at REMA 1000 (Køb & Hent or shopping in the store yourself).
+- macOS, Linux eller Windows (x64). Windows på ARM understøttes ikke endnu.
+- [uv](https://docs.astral.sh/uv/). Den henter Python 3.12+, hvis du mangler den.
+- En MCP-klient, fx Claude Code, Claude Desktop eller Codex.
+- En konto hos nemlig.com eller BilkaToGo med hjemlevering til din adresse, eller hos REMA 1000 (Køb & Hent eller indkøb i butikken).
 
-## Install
+## Installation
+
+Forken er ikke udgivet på PyPI. Kør den fra kildekoden:
 
 ```sh
-uvx shopping-mcp@latest login nemlig
-claude mcp add shopping -- uvx shopping-mcp@latest
+git clone https://github.com/ChristianEllehammer/shopping-mcp.git
+cd shopping-mcp
+uv sync
+uv run shopping-mcp login nemlig
+claude mcp add shopping -- uv run --directory "$PWD" shopping-mcp
 ```
 
-`@latest` runs the newest release at each start. To choose when to update, use a version instead, e.g. `shopping-mcp@1.5.2` ([more](docs/setup.md)).
+Spørg derefter fx:
 
-Then ask:
+- *"Vi har 4.000 kr. til mad om måneden. Lav ugens madplan."* Agenten spørger, hvem der spiser, hvad I kan lide og hvilken butik, og planlægger ud fra ugens tilbud.
+- *"Hvad er på tilbud i denne uge? Er der gratis gaver?"*
+- *"Hvilke leveringstider er billigst i morgen?"*
 
-- *"We have 4,000 kr a month for food. Plan this week's meals."* It asks who eats, what you like and which store, then plans on this week's offers and fills the cheapest cart after your yes.
-- *"What is on offer this week? Any free gifts?"*
-- *"Which delivery times are cheapest tomorrow?"*
+Andre butikker, Claude Desktop, maskiner uden terminal og AI-agenter (`--from-env`): [opsætning](docs/setup.md). nemligs tilbud og REMA 1000s søgning virker uden login. Dine logins gemmes i nøglering under navnet `shopping-mcp` og i `~/.config/shopping-mcp/`, adskilt fra en eventuel installeret handle-mcp.
 
-Other stores, Claude Desktop, headless machines and AI agents (`--from-env`): [setup](docs/setup.md). nemlig's offers and REMA 1000's search work with no login. No terminal? [Join the waitlist](https://handlemcp.dk).
+## Værktøjer
 
-## Tools
-
-| Tool | Writes? | nemlig | BilkaToGo | REMA 1000 | What |
+| Værktøj | Skriver? | nemlig | BilkaToGo | REMA 1000 | Hvad |
 |---|---|:-:|:-:|:-:|---|
-| `search_products` | no | ✓ | ✓ | ✓ | Price, price per kg/l, offers |
-| `search_recipes` | no | ✓ |  | ✓ | The store's recipes by dish |
-| `list_recipes` | no | ✓ | ✓ | ✓ | Featured recipes (BilkaToGo: the week's madplan, REMA 1000: from the leaflet), by tag (nemlig, REMA 1000) or by category, a page at a time; `madplan` is the store's own week plans |
-| `get_recipe` | no | ✓ | ✓ | ✓ | The products to buy for a recipe, for any number of persons (nemlig) |
-| `list_offers` | no | ✓ | ✓ | ✓ | This week's offers and free gifts, also per category |
-| `get_nutrition` | no | ✓ | ✓ | ✓ | Nutrition per 100 g/ml from the label |
-| `compare_basket` | no | ✓ | ✓ | ✓ | Prices a list in every store, fees included, cheapest first |
-| `get_cart` | no | ✓ | ✓ | ✓ | Cart lines, fees, total, in one store or every store |
-| `set_cart_quantities` | **yes** | ✓ | ✓ | ✓ | Sets quantities in the cart (REMA 1000: the list "shopping-mcp"). Nothing else |
-| `add_recipe_to_cart` | **yes** | ✓ | ✓ | ✓ | Puts a recipe's products in the cart, after your yes. Nothing else |
-| `get_delivery_info` | no | ✓ | ✓ | ✓ | Chosen time, fees |
-| `list_delivery_slots` | no | ✓ | ✓ | ✓ | Free times, cheapest first (REMA 1000: Køb & Hent times) |
-| `get_orders` / `get_order` | no | ✓ | ✓ |  | What you usually buy |
-| `list_providers` | no | ✓ | ✓ | ✓ | What each source can do: supported, unsupported, unavailable or needs login |
-| `search_offers` | no | ✓ | ✓ | ✓ | One answer shape across sources; unknown shipping and stock stay unknown |
-| `compare_offers_basket` | no | ✓ | ✓ | ✓ | Compares a list without guessing: incomplete or unknown-cost baskets are never ranked cheapest |
+| `search_products` | nej | ✓ | ✓ | ✓ | Pris, pris pr. kg/l, tilbud, EAN |
+| `search_recipes` | nej | ✓ |  | ✓ | Butikkens opskrifter efter ret |
+| `list_recipes` | nej | ✓ | ✓ | ✓ | Fremhævede opskrifter, efter tag eller kategori; `madplan` er butikkens egne ugeplaner |
+| `get_recipe` | nej | ✓ | ✓ | ✓ | De varer, der skal købes til en opskrift |
+| `list_offers` | nej | ✓ | ✓ | ✓ | Ugens tilbud og gratis gaver, også pr. kategori |
+| `get_nutrition` | nej | ✓ | ✓ | ✓ | Næringsindhold pr. 100 g/ml fra varedeklarationen |
+| `compare_basket` | nej | ✓ | ✓ | ✓ | Priser en liste i hver butik inkl. gebyrer, billigst først |
+| `get_cart` | nej | ✓ | ✓ | ✓ | Kurvens linjer, gebyrer og total |
+| `set_cart_quantities` | **ja** | ✓ | ✓ | ✓ | Sætter antal i kurven (kræver `SHOPPING_ALLOW_CART_WRITES=1`). Intet andet |
+| `add_recipe_to_cart` | **ja** | ✓ | ✓ | ✓ | Lægger en opskrifts varer i kurven efter dit ja (kræver `SHOPPING_ALLOW_CART_WRITES=1`) |
+| `get_delivery_info` | nej | ✓ | ✓ | ✓ | Valgt levering, gebyrer |
+| `list_delivery_slots` | nej | ✓ | ✓ | ✓ | Ledige tider, billigste først |
+| `get_orders` / `get_order` | nej | ✓ | ✓ |  | Hvad I plejer at købe |
+| `list_providers` | nej | ✓ | ✓ | ✓ | Hvad hver kilde kan: understøttet, ikke understøttet, ikke tilgængelig eller kræver login |
+| `search_offers` | nej | ✓ | ✓ | ✓ | Ét svarformat på tværs af kilder; ukendt fragt og lager forbliver ukendt |
+| `compare_offers_basket` | nej | ✓ | ✓ | ✓ | Sammenligner en liste uden at gætte: ufuldstændige kurve rangeres aldrig billigst |
 
-Full arguments and fields: [docs/tools.md](docs/tools.md).
+Alle argumenter og felter: [docs/tools.md](docs/tools.md). Hvilken butik kan hvad: [docs/inventory.md](docs/inventory.md).
 
-## More
+## Kilder uden for dagligvarer
 
-[Setup](docs/setup.md) · [Skills](docs/skills.md) · [Security](docs/security.md) · [Troubleshooting](docs/troubleshooting.md) · [Testing](docs/testing.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Credits](CREDITS.md)
+Kontrakten er generel, men der er ingen live-adapter uden for dagligvarer endnu: ingen kandidat har en åben, dokumenteret grænseflade uden tilmelding og med vilkår, der tillader automatisk læsning. Vurderingen med kilder står i [docs/providers.md](docs/providers.md). En syntetisk demo-kilde (`SHOPPING_ENABLE_DEMO_PROVIDERS=1`) viser kontrakten uden netværk.
 
-Unofficial. Uses the stores' private website APIs, so it can break any day. Not affiliated with nemlig.com, Salling Group or REMA 1000.
+## Mere
 
-[MIT](LICENSE)
+[Opsætning](docs/setup.md) · [Skills](docs/skills.md) · [Sikkerhed](docs/security.md) · [Fejlfinding](docs/troubleshooting.md) · [Test](docs/testing.md) · [Køreplan](docs/roadmap.md) · [Bidrag](CONTRIBUTING.md) · [Kreditering](CREDITS.md)
 
-Free, and it stays free. If it saves you time or money: <a href="https://buymeacoffee.com/niclasjohansen"><img src="docs/badges/coffee.svg" alt="buy me a coffee" height="26" align="absmiddle"></a>
+Uofficiel. Bruger butikkernes private hjemmeside-API'er, så den kan gå i stykker når som helst. Ikke tilknyttet nemlig.com, Salling Group eller REMA 1000.
+
+Licens: [MIT](LICENSE). Copyright (c) 2026 Niclas Johansen (handle-mcp) og Christian Ellehammer (ændringer i denne fork).
