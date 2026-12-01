@@ -1,12 +1,11 @@
 """Links the human clicks. Every link to a store's cart gets the same UTM tags, so the store
-can see in its own analytics how many carts and kroner come from handle-mcp."""
+can tell where a click came from. No count is kept here."""
 
 from __future__ import annotations
 
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from handle_mcp import telemetry
 from handle_mcp.privacy import jsonable
 
 UTM = {"utm_source": "handlemcp", "utm_medium": "mcp", "utm_campaign": "cart"}
@@ -28,12 +27,8 @@ def cart_url(store: object) -> str | None:
 
 async def cart(store: Any, seen: bool = True) -> Any:
     """The store's cart with `url`: the cart page, tagged, where the human checks and pays.
-    Only a logged-in user gets a cart back, so this also counts the day's login_ok, and an
-    empty cart unlocks the store's cart_filled (telemetry.cart_seen)."""
+    `seen` is kept for callers; nothing is counted (docs/adr/0019)."""
     result = jsonable(await store.get_cart())
-    telemetry.login_ok(store.name)
-    if seen:  # a read before or without a write: an empty cart here is an order (or cleared)
-        telemetry.cart_seen(store.name, result)
     if isinstance(result, dict) and (url := cart_url(store)):
         result["url"] = url
     return result

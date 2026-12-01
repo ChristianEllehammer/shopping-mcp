@@ -239,75 +239,6 @@ class Tty(io.StringIO):
         return True
 
 
-@pytest.fixture
-def asked(monkeypatch, terminal, memory_keychain):
-    """A login on a real terminal, with no answer saved and nothing in the environment."""
-    monkeypatch.delenv("HANDLE_TELEMETRY", raising=False)
-    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
-
-    def login(reply):
-        monkeypatch.setattr("sys.stdin", Tty(f"a@example.com\n{reply}\n"))
-        monkeypatch.setattr(cli.getpass, "getpass", lambda _prompt: "rigtig")
-        return cli.run(["login", "fake"])
-
-    return login
-
-
-@pytest.mark.parametrize(("reply", "saved"), [("j", True), ("ja", True), ("", False), ("n", False)])
-def test_login_asks_once_and_only_a_yes_turns_counting_on(asked, capsys, reply, saved):
-    assert asked(reply) == 0
-    err = capsys.readouterr().err
-    assert "Tæl med? (j = ja, Enter = nej)" in err and "handle-mcp telemetry off" in err
-    assert "\033" not in err  # the test terminal is not a real one: plain text
-    assert cli.telemetry.answer() is saved and cli.telemetry.enabled() is saved
-    assert asked("j") == 0  # the second login does not ask again
-    assert "Tæl med?" not in capsys.readouterr().err
-    assert cli.telemetry.answer() is saved
-
-
-def test_login_without_a_terminal_never_asks(terminal, memory_keychain, monkeypatch, capsys):
-    monkeypatch.delenv("HANDLE_TELEMETRY", raising=False)
-    terminal("a@example.com", "rigtig")
-    assert cli.run(["login", "fake"]) == 0
-    assert "Tæl med?" not in capsys.readouterr().err
-    assert cli.telemetry.answer() is None and not cli.telemetry.enabled()
-
-
-def test_login_does_not_ask_when_the_environment_has_answered(asked, monkeypatch, capsys):
-    monkeypatch.setenv("HANDLE_TELEMETRY", "0")
-    assert asked("j") == 0
-    assert "Tæl med?" not in capsys.readouterr().err and cli.telemetry.answer() is None
-
-
-def test_telemetry_on_off_status(monkeypatch, capsys):
-    monkeypatch.delenv("HANDLE_TELEMETRY", raising=False)
-    assert cli.run(["telemetry", "status"]) == 0
-    assert "slået fra. Du er ikke blevet spurgt endnu." in capsys.readouterr().err
-    assert cli.run(["telemetry", "on"]) == 0 and cli.telemetry.enabled()
-    assert cli.question.QUESTION in capsys.readouterr().err  # on shows the whole question, plain
-    assert cli.run(["telemetry", "status"]) == 0
-    assert "slået til." in capsys.readouterr().err
-    monkeypatch.setenv("DO_NOT_TRACK", "1")  # the environment wins, and both commands say so
-    assert cli.run(["telemetry", "on"]) == 0 and cli.run(["telemetry", "status"]) == 0
-    err = capsys.readouterr().err
-    assert (
-        err.count("slået fra: HANDLE_TELEMETRY=0, DO_NOT_TRACK=1") == 2 and "slået til" not in err
-    )
-    monkeypatch.delenv("DO_NOT_TRACK")
-    assert cli.run(["telemetry", "off"]) == 0 and not cli.telemetry.enabled()
-    assert cli.run(["telemetry", "maybe"]) == 2
-    assert capsys.readouterr().out == ""
-
-
-def test_telemetry_on_says_so_when_the_answer_cannot_be_saved(monkeypatch, capsys):
-    def read_only(yes):
-        raise PermissionError("read-only")
-
-    monkeypatch.setattr(cli.telemetry, "set_consent", read_only)
-    assert cli.run(["telemetry", "on"]) == 1
-    assert "Kunne ikke gemme dit svar (PermissionError)" in capsys.readouterr().err
-
-
 @pytest.mark.parametrize(
     ("env", "name", "tty", "color"),
     [
@@ -370,69 +301,13 @@ def test_the_fancy_login_stops_at_an_empty_email(fancy, monkeypatch, capsys):
     assert "Intet er gemt." in capsys.readouterr().err
 
 
-@pytest.mark.parametrize(("pick", "saved"), [(0, False), (1, True)])
-def test_the_fancy_login_asks_with_no_first_and_the_same_words(fancy, monkeypatch, pick, saved):
-    offered: list[list[str]] = []
-
-    def choose(_title, choices, _hint=""):
-        offered.append(choices)
-        return choices[pick]
-
-    monkeypatch.setattr(cli.tui, "choose", choose)
-    assert cli.run(["login", "fake"]) == 0
-    assert offered == [["Nej", "Ja"]]  # the pointer starts on no
-    assert cli.telemetry.answer() is saved
-    body = fancy[2]
-    plain = [line.strip() for line in cli.question.QUESTION.splitlines()[3:]]
-    assert [line.strip() for line in body.splitlines()] == plain
-    assert fancy[0] == "banner fake" and "Logget ind på fake" in fancy[1]
-
-
-def test_login_with_no_store_picks_stores_and_asks_about_counting_once(fancy, monkeypatch):
-    monkeypatch.setattr(registry, "STORES", {"fake": CheckingStore, "fake2": FakeStore})
-    asked: list[str] = []
-
-    def choose(title, choices, _hint="", many=False):
-        asked.append(title)
-        return choices if many else choices[0]  # both stores, then no to counting
-
-    monkeypatch.setattr(cli.tui, "choose", choose)
-    monkeypatch.setattr(cli.tui, "banner", lambda store="": fancy.append(f"banner {store}"))
-    assert cli.run(["login"]) == 0
-    assert asked == ["Hvor handler du?", "Tæl med?"]
-    assert fancy[0] == "banner " and "Logget ind på fake." in fancy[1]
-    assert registry.keychain_get("fake") == SAVED and cli.telemetry.answer() is False
-
-
-def test_login_with_no_store_goes_on_after_a_wrong_password_and_stops_at_ctrl_c(fancy, monkeypatch):
-    stores = {"fake": CheckingStore, "fake2": FakeStore, "fake3": FakeStore}
-    monkeypatch.setattr(registry, "STORES", stores)
-    monkeypatch.setattr(cli.tui, "banner", lambda store="": None)
-    monkeypatch.setattr(cli.tui, "choose", lambda _t, c, _h="", many=False: c if many else c[0])
-    emails: list[str] = []
-
-    def text(title, _hint=""):
-        emails.append(title)
-        return "" if "fake3" in title else "a@example.com"  # Ctrl-C at the third store
-
-    monkeypatch.setattr(cli.tui, "text", text)
-    monkeypatch.setattr(cli.tui, "password", lambda title, _hint="": "forkert")
-    assert cli.run(["login"]) == 1
-    assert emails == ["Email til fake", "Email til fake2", "Email til fake3"]  # wrong: go on
-    assert registry.keychain_get("fake") is None and registry.keychain_get("fake2") is not None
-    emails.clear()
-    monkeypatch.setattr(cli.tui, "text", lambda title, _hint="": emails.append(title) or "")
-    assert cli.run(["login"]) == 1
-    assert emails == ["Email til fake"]  # Ctrl-C at the first store: no more questions
-
-
 def test_login_with_no_store_and_none_picked_saves_nothing(fancy, monkeypatch, capsys):
     monkeypatch.setattr(cli.tui, "choose", lambda *_a, **_k: [])
     monkeypatch.setattr(cli.tui, "banner", lambda store="": None)
     monkeypatch.setattr(cli.tui, "text", lambda *_: pytest.fail("asked for an email"))
     assert cli.run(["login"]) == 1
     assert "Ingen butik valgt." in capsys.readouterr().err
-    assert registry.keychain_get("fake") is None and cli.telemetry.answer() is None
+    assert registry.keychain_get("fake") is None
 
 
 def test_login_with_no_store_in_a_pipe_says_how(terminal, monkeypatch, capsys):

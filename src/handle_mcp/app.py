@@ -17,7 +17,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from handle_mcp import links, telemetry
+from handle_mcp import links
 from handle_mcp import stores as registry
 from handle_mcp.privacy import jsonable, scrub, scrub_text
 
@@ -88,8 +88,8 @@ def _persons(persons: int | None) -> int | None:
 
 
 def _tool(annotations: ToolAnnotations) -> Callable[[Callable], Callable]:
-    """`mcp.tool`, and count the day's first tool call (telemetry.counted)."""
-    return lambda fn: mcp.tool(annotations=annotations)(telemetry.counted(fn))
+    """`mcp.tool` with the annotations. Nothing is counted or sent anywhere (docs/adr/0019)."""
+    return lambda fn: mcp.tool(annotations=annotations)(fn)
 
 
 def _out(value: Any) -> dict[str, Any]:

@@ -6,14 +6,13 @@ a payment or a delivery time.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import re
 from typing import Annotated, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BeforeValidator, Field
 
-from handle_mcp import links, recipe_cart, telemetry
+from handle_mcp import links, recipe_cart
 from handle_mcp import stores as registry
 from handle_mcp.app import (
     ADD,
@@ -78,12 +77,8 @@ async def set_cart_quantities(store: StoreName, items: Quantities) -> dict:
     bad = [pid for pid, qty in items.items() if not 0 <= qty <= MAX_QUANTITY]
     if bad:
         raise ToolError(f"Antal skal være 0-{MAX_QUANTITY}. Forkert for: {', '.join(bad)}.")
-    if telemetry.locked(store):  # was the counted cart ordered? (telemetry.cart_seen)
-        with contextlib.suppress(ToolError):  # counting never blocks a cart change
-            await _call(store, "cart")
     results = await _call(store, "set_quantities", dict(items))
     cart = await _call(store, "cart", False)
-    telemetry.cart_filled(store, cart, results)
     return _out({"results": results, "cart": cart})
 
 
@@ -131,7 +126,6 @@ async def add_recipe_to_cart(
     results = await _call(store, "set_quantities", targets)
     added = recipe_cart.report(lines, before, results)
     cart = await _call(store, "cart", False)
-    telemetry.cart_filled(store, cart, results)
     return _out({"added": added, "skipped": skipped, "cart": cart})
 
 

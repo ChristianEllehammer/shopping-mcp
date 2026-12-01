@@ -7,7 +7,6 @@
                                         session in ~/.config/handle-mcp/nemlig.json (chmod 600).
                                         For a headless machine or an AI agent with no terminal.
     handle-mcp logout nemlig            removes the login from the keychain and the file
-    handle-mcp telemetry on|off|status  anonymous usage counts: off until you say yes (ADR 0014)
 
 A store that needs a pickup store (REMA 1000) asks for it after the login, on this terminal.
 With --from-env, set HANDLE_<STORE>_STORE_ID (store ids, comma-separated) for the server.
@@ -27,8 +26,8 @@ from typing import Any
 
 from keyring.errors import KeyringError
 
-from handle_mcp import question, telemetry, tui
 from handle_mcp import stores as registry
+from handle_mcp import tui
 
 
 def configure_logging() -> None:
@@ -42,12 +41,8 @@ def main(mcp: Any) -> None:
     """`handle-mcp`: the MCP server over stdio, or with arguments this command line."""
     configure_logging()
     args = sys.argv[1:]
-    if "--no-telemetry" in args:
-        telemetry.disable()
-        args.remove("--no-telemetry")
     if args:  # `handle-mcp login <store>` from a terminal, not from an MCP client
         sys.exit(run(args))
-    telemetry.start()
     mcp.run("stdio")
 
 
@@ -57,8 +52,6 @@ def _say(text: str) -> None:
 
 def run(args: list[str]) -> int:
     known = ", ".join(sorted(registry.STORES))
-    if args[:1] == ["telemetry"]:
-        return _telemetry(args[1:])
     from_env = "--from-env" in args
     args = [a for a in args if a != "--from-env"]
     if args == ["login"] and not from_env and tui.fancy():
@@ -67,8 +60,7 @@ def run(args: list[str]) -> int:
         _say(
             "Brug: handle-mcp login <butik> [--from-env]  eller  handle-mcp logout <butik>\n"
             f"Butikker: {known}\n"
-            "Uden terminal: sæt HANDLE_<BUTIK>_EMAIL og HANDLE_<BUTIK>_PASSWORD, kør med --from-env\n"
-            "Anonym tælling: handle-mcp telemetry on|off|status"
+            "Uden terminal: sæt HANDLE_<BUTIK>_EMAIL og HANDLE_<BUTIK>_PASSWORD, kør med --from-env"
         )
         return 2
     command, store = args
@@ -79,15 +71,12 @@ def run(args: list[str]) -> int:
     fancy = tui.fancy()  # a real terminal gets the logo, frames and arrow keys; the words stay
     if fancy:
         tui.banner(store)
-    code = _login(store, fancy)
-    if code == 0:
-        _ask_telemetry(fancy)
-    return min(code, 1)
+    return min(_login(store, fancy), 1)
 
 
 def _login_picked() -> int:
     """`handle-mcp login` with no store, on a terminal that can show a list: pick the stores,
-    log in to each in turn. The question about counting comes once, after a login that worked."""
+    log in to each in turn."""
     tui.banner()
     labels = {registry.LABELS.get(store, store): store for store in registry.STORES}
     hint = "Pil op/ned flytter. Enter vælger og fravælger."
@@ -100,8 +89,6 @@ def _login_picked() -> int:
         codes.append(_login(store, fancy=True))
         if codes[-1] == LEFT:  # Ctrl-C or nothing typed: the human is done, ask for no more
             break
-    if 0 in codes:
-        _ask_telemetry(fancy=True)
     return min(max(codes), 1)
 
 
@@ -142,53 +129,6 @@ def _login(store: str, fancy: bool) -> int:
         return 1
     text = f"Logget ind på {store}. Sessionen er gemt i nøgleringen. Kodeordet er ikke gemt."
     tui.done(text) if fancy else _say(text)
-    return 0
-
-
-def _ask_telemetry(fancy: bool = False) -> None:
-    """Once, on a real terminal, after a login that worked. Enter or anything but yes is a no."""
-    try:
-        if not telemetry.ask() or not sys.stdin.isatty():
-            return
-        if fancy:
-            names = tuple(name for name, _ in question.FACTS)
-            tui.frame(question.TITLE, question.body(), dim=names)
-            hint = "Pil op/ned vælger. Enter bekræfter."
-            yes = tui.choose("Tæl med?", ["Nej", "Ja"], hint) == "Ja"
-        else:
-            _say(question.question(color=tui.color()))
-            yes = _ask("  Tæl med? (j = ja, Enter = nej): ").lower() in ("j", "ja", "y", "yes")
-        telemetry.set_consent(yes)
-        text = "Tak. Tællingen er slået til." if yes else "Tællingen er slået fra. Intet sendes."
-        tui.done(text) if fancy else _say(text)
-    except Exception:  # the question never breaks a login
-        logging.getLogger(__name__).debug("telemetry question failed", exc_info=True)
-
-
-FORCED_OFF = "HANDLE_TELEMETRY=0, DO_NOT_TRACK=1 eller --no-telemetry er sat, og de vinder."
-
-
-def _telemetry(args: list[str]) -> int:
-    if args not in (["on"], ["off"], ["status"]):
-        _say("Brug: handle-mcp telemetry on|off|status")
-        return 2
-    try:
-        if args != ["status"]:
-            telemetry.set_consent(args == ["on"])
-    except OSError as exc:
-        _say(f"Kunne ikke gemme dit svar ({type(exc).__name__}). Intet er ændret.")
-        return 1
-    if args == ["on"]:
-        _say("Det har du sagt ja til:\n" + question.QUESTION)
-    if args == ["off"]:
-        _say("Tællingen er slået fra. Intet sendes.")
-    elif telemetry.enabled():
-        _say("Anonym tælling er slået til. Fra igen: handle-mcp telemetry off")
-    elif telemetry.forced_off():
-        _say(f"Anonym tælling er slået fra: {FORCED_OFF}")
-    else:
-        asked = "" if telemetry.answer() is not None else " Du er ikke blevet spurgt endnu."
-        _say(f"Anonym tælling er slået fra.{asked}")
     return 0
 
 

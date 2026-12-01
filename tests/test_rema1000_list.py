@@ -8,7 +8,6 @@ import httpx
 import pytest
 
 from handle_mcp import stores as registry
-from handle_mcp import telemetry
 from handle_mcp.stores.rema1000 import Rema1000Store
 from handle_mcp.stores.rema1000 import shopping_list as rema1000_list
 from tests.test_rema1000_login import STORES, jwt
@@ -309,16 +308,3 @@ async def test_store_without_click_and_collect_still_has_the_list(store, api):
     await store.set_quantities({"20302": 1})
     cart = await store.get_cart()
     assert cart.pickup_store is None and cart.lines
-
-
-async def test_list_is_counted_as_list_filled(monkeypatch):
-    sent = []
-    monkeypatch.setattr(telemetry, "_send", lambda event, data, wait=False: sent.append(event))
-    monkeypatch.setattr(telemetry, "_pending", {"rema1000": (_Timer(), {"store": "rema1000"})})
-    telemetry._flush("rema1000")
-    assert sent == ["list_filled"]
-
-
-class _Timer:
-    def cancel(self) -> None:
-        pass

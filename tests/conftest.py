@@ -8,7 +8,7 @@ import pytest
 from keyring.backend import KeyringBackend
 from keyring.errors import PasswordDeleteError
 
-from handle_mcp import app, telemetry
+from handle_mcp import app
 from handle_mcp import stores as registry
 from handle_mcp.models import (
     Cart,
@@ -207,12 +207,7 @@ class BrokenStore(FakeStore):
 
 
 @pytest.fixture(autouse=True)
-def no_telemetry(monkeypatch, tmp_path):
-    """Tests never send an event. tests/test_telemetry.py turns it on with a fake sender."""
-    monkeypatch.setenv("HANDLE_TELEMETRY", "0")
-    monkeypatch.setattr(telemetry, "_off", False)
-    monkeypatch.setattr(telemetry, "_sent_today", {})
-    monkeypatch.setattr(telemetry, "_pending", {})
+def isolated_config(monkeypatch, tmp_path):
     monkeypatch.setattr(registry, "CONFIG_DIR", tmp_path / "config")
 
 

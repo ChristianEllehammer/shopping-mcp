@@ -12,7 +12,7 @@ import os
 import sys
 from typing import Any
 
-GREEN, YELLOW, INK = "#8bd86a", "#f5e211", "#12161c"  # handlemcp.dk's logo and button
+GREEN, YELLOW, INK = "#8bd86a", "#f5e211", "#12161c"
 ACCENT, EDGE = "#2f9440", "#8a94a3"  # a deeper green and a grey: readable on light and on dark
 WIDTH = 62  # inside a frame
 # Block letters, five units high. A unit is two columns wide and one line high: about square.
