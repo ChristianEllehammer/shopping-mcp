@@ -1,0 +1,228 @@
+{
+ "_comment": "Syntetiske data. GTIN'erne ligger i GS1's interne omraade (200...), saa de aldrig er en rigtig vare. Ingen rigtige butikker eller priser. 'unknown' betyder ukendt, aldrig 0 eller paa lager.",
+ "observed_at": "2026-12-01T09:00:00+01:00",
+ "gtins": {
+  "1": "2000000000015",
+  "2": "2000000000022",
+  "3": "2000000000039",
+  "4": "2000000000046",
+  "5": "2000000000053",
+  "6": "2000000000060"
+ },
+ "providers": {
+  "demo-a": {
+   "label": "Demo A (syntetisk webshop)",
+   "terms": {
+    "shipping_cost": "39.00",
+    "free_shipping_from": "500.00",
+    "minimum_order": null,
+    "delivery_days": 2
+   },
+   "offers": [
+    {
+     "offer_id": "A-1",
+     "name": "Voltix powerbank 10000 mAh",
+     "brand": "Voltix",
+     "price": "199.00",
+     "condition": "new",
+     "in_stock": true,
+     "shipping_cost": "39.00",
+     "delivery_days": 2,
+     "gtin": "2000000000015",
+     "mpn": "VX-100",
+     "sku": "A-SKU-1",
+     "attributes": [
+      {
+       "name": "kapacitet",
+       "value": "10000",
+       "unit": "mAh"
+      }
+     ]
+    },
+    {
+     "offer_id": "A-2",
+     "name": "Kablo USB-C kabel 1 m",
+     "brand": "Kablo",
+     "price": "49.00",
+     "condition": "new",
+     "in_stock": true,
+     "shipping_cost": "39.00",
+     "delivery_days": 2,
+     "gtin": "2000000000022",
+     "mpn": "KB-C1",
+     "sku": "A-SKU-2"
+    },
+    {
+     "offer_id": "A-3",
+     "name": "Lydo trådløse hovedtelefoner",
+     "brand": "Lydo",
+     "price": "449.00",
+     "condition": "new",
+     "in_stock": "unknown",
+     "shipping_cost": "39.00",
+     "delivery_days": 3,
+     "gtin": "2000000000039",
+     "mpn": "LD-W5",
+     "sku": "A-SKU-3"
+    },
+    {
+     "offer_id": "A-4",
+     "name": "Voltix powerbank 10000 mAh (renoveret)",
+     "brand": "Voltix",
+     "price": "149.00",
+     "condition": "refurbished",
+     "in_stock": true,
+     "shipping_cost": "39.00",
+     "delivery_days": 2,
+     "gtin": "2000000000015",
+     "mpn": "VX-100",
+     "sku": "A-SKU-1R"
+    },
+    {
+     "offer_id": "A-5",
+     "name": "Økomælk letmælk 1 l",
+     "brand": "Naturmark",
+     "price": "13.95",
+     "condition": "new",
+     "in_stock": true,
+     "shipping_cost": "39.00",
+     "delivery_days": 1,
+     "gtin": "2000000000053",
+     "mpn": null,
+     "sku": "A-SKU-5",
+     "grocery": {
+      "size": "1 l",
+      "unit_price": "13.95",
+      "unit": "l",
+      "category": "Mejeri"
+     }
+    }
+   ]
+  },
+  "demo-b": {
+   "label": "Demo B (syntetisk webshop)",
+   "terms": {
+    "shipping_cost": "unknown",
+    "free_shipping_from": null,
+    "minimum_order": "100.00",
+    "delivery_days": "unknown"
+   },
+   "offers": [
+    {
+     "offer_id": "B-1",
+     "name": "Voltix Powerbank 10000mAh",
+     "brand": "Voltix",
+     "price": "189.00",
+     "condition": "new",
+     "in_stock": true,
+     "shipping_cost": "unknown",
+     "delivery_days": "unknown",
+     "gtin": "2000000000015",
+     "mpn": "VX-100",
+     "sku": "B-SKU-1"
+    },
+    {
+     "offer_id": "B-2",
+     "name": "USB-C kabel 1 m sort",
+     "brand": "Kablo",
+     "price": "39.00",
+     "condition": "new",
+     "in_stock": true,
+     "shipping_cost": "29.00",
+     "delivery_days": 4,
+     "gtin": null,
+     "mpn": null,
+     "sku": "B-SKU-2"
+    },
+    {
+     "offer_id": "B-3",
+     "name": "Lydo trådløse hovedtelefoner",
+     "brand": "Lydo",
+     "price": "429.00",
+     "condition": "new",
+     "in_stock": false,
+     "shipping_cost": "29.00",
+     "delivery_days": 5,
+     "gtin": "2000000000039",
+     "mpn": "LD-W5",
+     "sku": "B-SKU-3"
+    },
+    {
+     "offer_id": "B-4",
+     "name": "Ladeplade 15 W",
+     "brand": "Voltix",
+     "price": "129.00",
+     "condition": "new",
+     "in_stock": true,
+     "shipping_cost": "unknown",
+     "delivery_days": "unknown",
+     "gtin": "2000000000046",
+     "mpn": "VX-CH15",
+     "sku": "B-SKU-4",
+     "other_gtins": [
+      "2000000000060"
+     ]
+    },
+    {
+     "offer_id": "B-5",
+     "name": "Økomælk letmælk 1 l",
+     "brand": "Naturmark",
+     "price": "14.50",
+     "condition": "new",
+     "in_stock": true,
+     "shipping_cost": "29.00",
+     "delivery_days": 2,
+     "gtin": "2000000000053",
+     "mpn": null,
+     "sku": "B-SKU-5",
+     "grocery": {
+      "size": "1 l",
+      "unit_price": "14.50",
+      "unit": "l",
+      "on_offer": true,
+      "offer_text": "Ugens tilbud",
+      "category": "Mejeri"
+     }
+    }
+   ]
+  },
+  "demo-orders": {
+   "label": "Demo C (kræver login til ordrer)",
+   "needs_auth": [
+    "order_reads"
+   ],
+   "terms": {
+    "shipping_cost": "0.00",
+    "free_shipping_from": null,
+    "minimum_order": null,
+    "delivery_days": 1
+   },
+   "offers": [
+    {
+     "offer_id": "C-1",
+     "name": "Kablo USB-C kabel 1 m",
+     "brand": "Kablo",
+     "price": "44.00",
+     "condition": "new",
+     "in_stock": true,
+     "shipping_cost": "0.00",
+     "delivery_days": 1,
+     "gtin": "2000000000022",
+     "mpn": "KB-C1",
+     "sku": "C-SKU-1"
+    }
+   ]
+  },
+  "demo-down": {
+   "label": "Demo D (er nede)",
+   "unavailable": [
+    "catalog_search",
+    "exact_lookup",
+    "offers",
+    "delivery_info"
+   ],
+   "terms": null,
+   "offers": []
+  }
+ }
+}

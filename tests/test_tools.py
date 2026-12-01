@@ -31,6 +31,9 @@ ALLOWED = {
     "list_delivery_slots": False,
     "get_orders": False,
     "get_order": False,
+    "list_providers": False,
+    "search_offers": False,
+    "compare_offers_basket": False,
 }
 
 

@@ -212,6 +212,13 @@ def isolated_config(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def cart_writes_on(monkeypatch):
+    """The cart tools are off by default (contract/guards.py). tests/test_guards.py tests that."""
+    monkeypatch.setenv("SHOPPING_ALLOW_CART_WRITES", "1")
+    monkeypatch.delenv("SHOPPING_ENABLE_DEMO_PROVIDERS", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def fake_stores(monkeypatch):
     monkeypatch.setattr(registry, "STORES", {"fake": FakeStore, "broken": BrokenStore})
     monkeypatch.setattr(app, "_instances", {})

@@ -133,6 +133,128 @@
   }
  },
  {
+  "name": "compare_offers_basket",
+  "description": "Sammenlign en indkøbsliste på tværs af kilder uden at gætte. En vare er kun sikker, når\nEAN (eller varenummer plus mærke) passer. Mangler en vare, eller er pris, fragt eller lager\nukendt, er kurven `complete: false` eller får en ukendt total, og den rangeres ALDRIG som\nbilligst. `ranked` og `cheapest_complete` omfatter kun komplette kurve med kendt total.\nKilder der ikke kunne spørges står i `skipped` med årsag. Pris inkl. moms, DKK. Kun læsning.",
+  "inputSchema": {
+   "properties": {
+    "items": {
+     "description": "Varerne på listen.",
+     "items": {
+      "$ref": "#/$defs/WantedItem"
+     },
+     "title": "Items",
+     "type": "array"
+    },
+    "providers": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Kilder at spørge, fx [\"nemlig\"]. Udelad for alle. Se list_providers.",
+     "title": "Providers"
+    },
+    "allow_substitutes": {
+     "default": false,
+     "description": "Medregn mulige erstatninger. Standard er nej.",
+     "title": "Allow Substitutes",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "type": "object",
+   "$defs": {
+    "WantedItem": {
+     "properties": {
+      "text": {
+       "description": "Varen med ord, fx \"USB-C kabel 1 m\".",
+       "title": "Text",
+       "type": "string"
+      },
+      "quantity": {
+       "default": 1,
+       "description": "Antal stk.",
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Quantity",
+       "type": "integer"
+      },
+      "gtin": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "EAN/GTIN, hvis du kender det.",
+       "title": "Gtin"
+      },
+      "mpn": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "Producentens varenummer, hvis kendt.",
+       "title": "Mpn"
+      },
+      "brand": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "Mærke, hvis kendt.",
+       "title": "Brand"
+      },
+      "condition": {
+       "default": "new",
+       "description": "Stand: ny, brugt eller renoveret.",
+       "enum": [
+        "new",
+        "used",
+        "refurbished"
+       ],
+       "title": "Condition",
+       "type": "string"
+      }
+     },
+     "required": [
+      "text"
+     ],
+     "title": "WantedItem",
+     "type": "object"
+    }
+   },
+   "title": "compare_offers_basketArguments"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
   "name": "get_cart",
   "description": "Show the cart as it is now: lines, fees, total, whether the minimum order is met and `url`, the\nstore's cart page where the human checks the cart and pays: give it to the human. With `store`\nthat store's cart; without, every store's cart keyed by store name, a failing store\n(e.g. no login) as {\"error\": ...} next to the others. REMA 1000: the cart is the shopping\nlist \"shopping-mcp\" in REMA's app, where the human orders. Use it before set_cart_quantities to\nsee what is there; for past orders use get_orders.",
   "inputSchema": {
@@ -410,6 +532,20 @@
   }
  },
  {
+  "name": "list_providers",
+  "description": "Vis hvilke kilder der findes, og hvad hver kan: søgning, opslag på EAN, tilbud, levering,\nordrehistorik, kurv (slået fra som standard) og dagligvare-ekstra (opskrifter, næringsindhold).\nHver evne er \"supported\", \"unsupported\" (kan aldrig), \"unavailable\" (kan ikke lige nu) eller\n\"needs_authorization\" (kræver login). Kun læsning.",
+  "inputSchema": {
+   "properties": {},
+   "type": "object",
+   "title": "list_providersArguments"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
   "name": "list_recipes",
   "description": "Browse the store's recipes, with link, when the human has no dish in mind (for a dish by\nname, use search_recipes). No tags or category: this week's featured\nrecipes (nemlig: \"Ugens udvalgte\"). With `tags`: recipes that have every tag, e.g.\n[\"Familievenlig\", \"Budgetvenlig\"] or [\"Under 30 min\", \"Kylling\"]. nemlig's tags include\nUnder 20/30 min, Budgetvenlig, Familievenlig, Populær, Mad til flere dage, Vegetarisk,\nKylling, Fisk, Oksekød, Gris and cuisines; an unknown tag answers with the full list.\n`category` (nemlig: aftensmad by default, frokost, madpakke, morgenmad, ...; a\nsub-category by name or with its parent, e.g. \"julefrokost\" or\n\"juleopskrifter/julefrokost\"; an unknown one answers with nemlig's list).\nTo read every recipe in a tag or category: ask again with `offset` raised by `limit`, the\nsame `limit` each time, until a store gives fewer than `limit`.\nTo pick by what is in the dish (what the household does not eat, what is in the fridge, few\ningredients): `ingredients` true gives each recipe its ingredient lines, as the store\nwrote them (null with `ingredients_reason` when the store did not give them). You judge:\nsalmon is fish; a dish with one unwanted line (\"1 tsk oregano\") can often be cooked\nwithout it. Offer that to the human as \"fits if we leave out ...\"; after a yes,\nadd_recipe_to_cart has `skip` and `swap`. `without` is a safety net for that: it removes\nnothing, and gives each recipe `hits`, its name and the lines that hold one of the words\n(inside longer words too: \"løg\" also hits \"hvidløg\"); `hits` null = the lines were not\nread, so nothing was checked. No store has such a filter itself.\n`category` \"madplan\" is the store's own week plans, the week in `group`: nemlig's \"Ugens\nmadplan\", earlier weeks and \"Mad til flere dage\" (dinners and lunch boxes in one pack; no\ntags with it); BilkaToGo's plan for this week and the weeks before, 7 dinners each; REMA\n1000 has no week plan and answers with its \"Avisopskrifter\".\nBilkaToGo: no tags; no category is this week's \"Madplan\" (7 dinners); `category` is a path\nlike aftensmad or aftensmad/pastaretter, an unknown one answers with the list.\nREMA 1000: no tags or category is \"Avisopskrifter\" (dinners from this week's leaflet);\ntags are REMA's own, e.g. Aftensmad, Mad for børn, Nem hverdagsmad, Kødfri, Fisk & skaldyr,\nand `category` is one more tag; an unknown tag answers with the list.\nEach recipe has the store's own `tags` (BilkaToGo has none), and `time` and `persons` when\nthe store's list says them (REMA 1000; else null: get_recipe has them).\nUse get_recipe.",
   "inputSchema": {
@@ -503,6 +639,51 @@
    },
    "type": "object",
    "title": "list_recipesArguments"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "search_offers",
+  "description": "Søg varer hos flere kilder med samme svarformat. Svaret pr. kilde har `status` (supported,\nunsupported, unavailable, needs_authorization) og `empty` (true = virkede, men intet fundet).\nPris er pr. stk. inkl. moms i DKK. Ukendt fragt, lager eller levering står som\n{\"unknown\": true}, aldrig som 0 eller \"på lager\". Hvert tilbud har `provenance` (kilde,\nobserved_at). Kun læsning.",
+  "inputSchema": {
+   "properties": {
+    "query": {
+     "description": "Hvad der søges efter, fx \"powerbank\".",
+     "title": "Query",
+     "type": "string"
+    },
+    "providers": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Kilder at spørge, fx [\"nemlig\"]. Udelad for alle. Se list_providers.",
+     "title": "Providers"
+    },
+    "limit": {
+     "default": 10,
+     "description": "Tilbud pr. kilde, 1-25.",
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "type": "object",
+   "title": "search_offersArguments"
   },
   "annotations": {
    "readOnlyHint": true,

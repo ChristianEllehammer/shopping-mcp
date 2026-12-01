@@ -15,6 +15,9 @@
 | `get_delivery_info(store)` | no | nemlig, BilkaToGo, REMA 1000 | Chosen delivery time, next free day, fees, `delivery_mode` (`home`, `pickup` or `null`) and `pickup_store`. BilkaToGo can be pickup, see [ADR 0006](adr/0006-pickup-is-a-delivery-mode.md). REMA 1000 is always `pickup`; with a login and a chosen store, `pickup_store` and the next free day |
 | `list_delivery_slots(stores?, days?)` | no | nemlig, BilkaToGo, REMA 1000 | Free delivery times with the fee per slot, the 3 cheapest first. BilkaToGo pickup carts: pickup times, `kind: "Afhentning"`. REMA 1000: Køb & Hent times in the first store you chose at `shopping-mcp login rema1000` that has Køb & Hent, `kind: "Køb & Hent"`, `price: null` (REMA does not say) |
 | `get_orders(store)` / `get_order(store, id)` | no | nemlig, BilkaToGo | Past orders, for "what we usually buy" |
+| `list_providers()` | no | nemlig, BilkaToGo, REMA 1000 | Every source and what it can do: `supported`, `unsupported`, `unavailable` or `needs_authorization` per capability ([ADR 0020](adr/0020-provider-capability-contract.md)). Cart writes show as `unavailable` until `SHOPPING_ALLOW_CART_WRITES=1` |
+| `search_offers(query, providers?, limit?)` | no | nemlig, BilkaToGo, REMA 1000 | Search with one answer shape: `status`, `empty`, offers with price incl. moms, `provenance` and `observed_at`. Unknown shipping, stock or delivery is `{"unknown": true}`, never 0 |
+| `compare_offers_basket(items, providers?, allow_substitutes?)` | no | nemlig, BilkaToGo, REMA 1000 | Compares a list without guessing: `complete`, unknown costs, and `ranked` only for complete baskets with a known total |
 
 Money is a string in kroner with two decimals (`"12.95"`, `"39.00"`) in every store. Dates are ISO. A fact the store does not give is `null`, never left out.
 

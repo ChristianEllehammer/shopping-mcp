@@ -28,6 +28,11 @@ from shopping_mcp.cart_tools import (  # noqa: F401 (re-exported)
     list_delivery_slots,
     set_cart_quantities,
 )
+from shopping_mcp.provider_tools import (  # noqa: F401 (re-exported)
+    compare_offers_basket,
+    list_providers,
+    search_offers,
+)
 from shopping_mcp.read_tools import (  # noqa: F401 (re-exported)
     compare_basket,
     get_nutrition,

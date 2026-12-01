@@ -8,6 +8,7 @@ entry point: no module imports it.
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
@@ -19,6 +20,7 @@ from pydantic import Field
 
 from shopping_mcp import links
 from shopping_mcp import stores as registry
+from shopping_mcp.contract import guards
 from shopping_mcp.privacy import jsonable, scrub, scrub_text
 
 log = logging.getLogger("shopping_mcp")
@@ -88,8 +90,25 @@ def _persons(persons: int | None) -> int | None:
 
 
 def _tool(annotations: ToolAnnotations) -> Callable[[Callable], Callable]:
-    """`mcp.tool` with the annotations. Nothing is counted or sent anywhere (docs/adr/0019)."""
-    return lambda fn: mcp.tool(annotations=annotations)(fn)
+    """`mcp.tool` with the annotations. A tool that changes the cart is refused until the human
+    switches cart writes on (contract/guards.py). Nothing is counted or sent (docs/adr/0019)."""
+
+    def register(fn: Callable) -> Callable:
+        if annotations.read_only_hint is not True:
+            fn = _cart_write_guard(fn)
+        return mcp.tool(annotations=annotations)(fn)
+
+    return register
+
+
+def _cart_write_guard(fn: Callable) -> Callable:
+    @functools.wraps(fn)
+    async def wrapper(*args: Any, **kwargs: Any) -> Any:
+        if not guards.cart_writes_enabled():
+            raise ToolError(guards.OFF_TEXT)
+        return await fn(*args, **kwargs)
+
+    return wrapper
 
 
 def _out(value: Any) -> dict[str, Any]:

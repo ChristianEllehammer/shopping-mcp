@@ -76,6 +76,9 @@ Other stores, Claude Desktop, headless machines and AI agents (`--from-env`): [s
 | `get_delivery_info` | no | ✓ | ✓ | ✓ | Chosen time, fees |
 | `list_delivery_slots` | no | ✓ | ✓ | ✓ | Free times, cheapest first (REMA 1000: Køb & Hent times) |
 | `get_orders` / `get_order` | no | ✓ | ✓ |  | What you usually buy |
+| `list_providers` | no | ✓ | ✓ | ✓ | What each source can do: supported, unsupported, unavailable or needs login |
+| `search_offers` | no | ✓ | ✓ | ✓ | One answer shape across sources; unknown shipping and stock stay unknown |
+| `compare_offers_basket` | no | ✓ | ✓ | ✓ | Compares a list without guessing: incomplete or unknown-cost baskets are never ranked cheapest |
 
 Full arguments and fields: [docs/tools.md](docs/tools.md).
 
