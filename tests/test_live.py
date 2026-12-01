@@ -1,7 +1,7 @@
 """Read-only smoke tests against the real stores.
 
-Run: HANDLE_LIVE=1 uv run pytest -m live -s
-Needs logins in env vars or ~/.config/handle-mcp/<store>.json.
+Run: SHOPPING_LIVE=1 uv run pytest -m live -s
+Needs logins in env vars or ~/.config/shopping-mcp/<store>.json.
 These tests NEVER change the cart.
 """
 
@@ -10,13 +10,13 @@ import os
 
 import pytest
 
-from handle_mcp import app, compare, recipe_cart, recipe_lines
-from handle_mcp.stores import OFFER_CATEGORIES, STORES
-from handle_mcp.stores.rema1000.pickup import GateClosed
+from shopping_mcp import app, compare, recipe_cart, recipe_lines
+from shopping_mcp.stores import OFFER_CATEGORIES, STORES
+from shopping_mcp.stores.rema1000.pickup import GateClosed
 
 pytestmark = [
     pytest.mark.live,
-    pytest.mark.skipif(os.environ.get("HANDLE_LIVE") != "1", reason="set HANDLE_LIVE=1"),
+    pytest.mark.skipif(os.environ.get("SHOPPING_LIVE") != "1", reason="set SHOPPING_LIVE=1"),
 ]
 
 
@@ -245,8 +245,8 @@ async def test_orders(store):
 
 async def test_compare_week_list(monkeypatch):
     """Prices the 15-item week list in every store. Prints a table for a human check."""
-    from handle_mcp import server
-    from handle_mcp import stores as registry
+    from shopping_mcp import server
+    from shopping_mcp import stores as registry
     from tests.test_compare import WEEK_LIST
 
     monkeypatch.setattr(registry, "STORES", STORES)  # conftest swaps in fakes

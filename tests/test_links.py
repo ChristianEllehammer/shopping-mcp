@@ -2,12 +2,12 @@
 
 from urllib.parse import parse_qs, urlsplit
 
-from handle_mcp import server
-from handle_mcp.links import UTM, cart_url, with_utm
-from handle_mcp.stores.bilkatogo import BilkaStore
-from handle_mcp.stores.nemlig import NemligStore
+from shopping_mcp import server
+from shopping_mcp.links import UTM, cart_url, with_utm
+from shopping_mcp.stores.bilkatogo import BilkaStore
+from shopping_mcp.stores.nemlig import NemligStore
 
-TAGS = "utm_source=handlemcp&utm_medium=mcp&utm_campaign=cart"
+TAGS = "utm_source=shoppingmcp&utm_medium=mcp&utm_campaign=cart"
 
 
 def test_adds_the_tags_to_a_bare_link():

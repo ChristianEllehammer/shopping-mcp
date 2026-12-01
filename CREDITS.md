@@ -2,6 +2,8 @@
 
 Built on what these projects found out. Thank you.
 
+- [NJohansen/handle-mcp](https://github.com/NJohansen/handle-mcp): the project this is a fork of. MIT, Copyright (c) 2026 Niclas Johansen. Its history is kept.
+
 - [eisbaw/nemlig_cli](https://github.com/eisbaw/nemlig_cli): the nemlig.com API map (`nemlig_api.md`). MIT.
 - [kraenhansen/nemlig-mcp](https://github.com/kraenhansen/nemlig-mcp): nemlig MCP server and the privacy-marker idea. MIT.
 - [nickknissen/bilkatogo](https://github.com/nickknissen/bilkatogo): BilkaToGo login, cart and order flow, and the test fixtures in `tests/fixtures/bilkatogo/`. MIT, Copyright (c) 2026 Nick Nissen.

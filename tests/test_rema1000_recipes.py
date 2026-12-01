@@ -9,11 +9,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from handle_mcp import recipe_cart
-from handle_mcp.stores import StoreError
-from handle_mcp.stores import rema1000 as rema_module
-from handle_mcp.stores.rema1000 import Rema1000Store
-from handle_mcp.stores.rema1000.recipes import recipe_slug
+from shopping_mcp import recipe_cart
+from shopping_mcp.stores import StoreError
+from shopping_mcp.stores import rema1000 as rema_module
+from shopping_mcp.stores.rema1000 import Rema1000Store
+from shopping_mcp.stores.rema1000.recipes import recipe_slug
 
 FIXTURES = Path(__file__).parent / "fixtures" / "rema1000"
 NOW = datetime(2026, 11, 23, 12, tzinfo=UTC)  # inside the offer week in recipe_lasagne.json

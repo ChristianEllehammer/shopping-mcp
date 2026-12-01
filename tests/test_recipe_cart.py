@@ -5,9 +5,9 @@ from decimal import Decimal
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from handle_mcp import server
-from handle_mcp.models import RecipeDetails, RecipeItem, RecipeProduct
-from handle_mcp.recipe_cart import PlanError, plan
+from shopping_mcp import server
+from shopping_mcp.models import RecipeDetails, RecipeItem, RecipeProduct
+from shopping_mcp.recipe_cart import PlanError, plan
 from tests.conftest import FakeStore
 
 
@@ -143,7 +143,7 @@ async def test_tool_clamps_persons(monkeypatch):
 
 
 async def test_tool_reports_a_refused_line(kebab_store, monkeypatch):
-    from handle_mcp.models import QuantityResult
+    from shopping_mcp.models import QuantityResult
 
     async def set_quantities(self, items):
         return [

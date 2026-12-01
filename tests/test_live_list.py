@@ -5,7 +5,7 @@ the right product never reached the model. A wrong suggestion (or øko too dear)
 printed with "!", because the model can still pick another candidate.
 The list is data: tests/live_list.json. The offline tests below check the list and the checker.
 
-Run: HANDLE_LIVE=1 uv run pytest -m live -s tests/test_live_list.py
+Run: SHOPPING_LIVE=1 uv run pytest -m live -s tests/test_live_list.py
 Needs logins (keychain or env). Only reads: never changes the cart.
 """
 
@@ -18,10 +18,10 @@ from typing import Any
 
 import pytest
 
-from handle_mcp.compare import BasketLine, quote
-from handle_mcp.match import ABBREVIATIONS, get, parse_item
-from handle_mcp.models import Product
-from handle_mcp.stores import STORES
+from shopping_mcp.compare import BasketLine, quote
+from shopping_mcp.match import ABBREVIATIONS, get, parse_item
+from shopping_mcp.models import Product
+from shopping_mcp.stores import STORES
 
 LIST = json.loads((Path(__file__).parent / "live_list.json").read_text(encoding="utf-8"))["items"]
 KEYS = {"item", "has", "not", "stores", "max_kr", "why"}
@@ -173,7 +173,7 @@ def test_oeko_too_dear_is_a_warning():
 
 
 @pytest.mark.live
-@pytest.mark.skipif(os.environ.get("HANDLE_LIVE") != "1", reason="set HANDLE_LIVE=1")
+@pytest.mark.skipif(os.environ.get("SHOPPING_LIVE") != "1", reason="set SHOPPING_LIVE=1")
 @pytest.mark.parametrize("name", sorted(STORES))
 async def test_fixed_list_live(name):
     entries = items_for(name)

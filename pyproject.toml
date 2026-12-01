@@ -1,9 +1,10 @@
 [project]
-name = "handle-mcp"
-version = "1.12.1"
-description = "MCP server for Danish grocery delivery: search, cart and price comparison. You always pay yourself."
+name = "shopping-mcp"
+version = "0.1.0"
+description = "MCP-server til danske butikker: søg, sammenlign priser og fyld kurven. Du betaler altid selv. Fork af handle-mcp."
 readme = "README.md"
 license = "MIT"
+authors = [{ name = "Christian Ellehammer" }, { name = "Niclas Johansen (handle-mcp)" }]
 requires-python = ">=3.12"
 dependencies = [
     "mcp>=2.3,<3",
@@ -15,12 +16,13 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://handlemcp.dk"
-Source = "https://github.com/NJohansen/handle-mcp"
-Issues = "https://github.com/NJohansen/handle-mcp/issues"
+Homepage = "https://github.com/ChristianEllehammer/shopping-mcp"
+Source = "https://github.com/ChristianEllehammer/shopping-mcp"
+Issues = "https://github.com/ChristianEllehammer/shopping-mcp/issues"
+Upstream = "https://github.com/NJohansen/handle-mcp"
 
 [project.scripts]
-handle-mcp = "handle_mcp.server:main"
+shopping-mcp = "shopping_mcp.server:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
@@ -30,7 +32,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/handle_mcp"]
+packages = ["src/shopping_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -38,7 +40,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-m 'not live' -p pytester"
 markers = [
-    "live: calls real stores; needs HANDLE_LIVE=1 and logins",
+    "live: calls real stores; needs SHOPPING_LIVE=1 and logins",
     "real_keychain: writes a test entry in the real OS keychain (Windows in CI)",
 ]
 

@@ -10,11 +10,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from handle_mcp import cli
-from handle_mcp import stores as registry
-from handle_mcp.stores import StoreError
-from handle_mcp.stores.rema1000 import NOTE, Rema1000Store, auth
-from handle_mcp.stores.rema1000.pickup import GateClosed, parse_ids
+from shopping_mcp import cli
+from shopping_mcp import stores as registry
+from shopping_mcp.stores import StoreError
+from shopping_mcp.stores.rema1000 import NOTE, Rema1000Store, auth
+from shopping_mcp.stores.rema1000.pickup import GateClosed, parse_ids
 
 FIXTURES = Path(__file__).parent / "fixtures" / "rema1000"
 NOW = datetime(2026, 11, 10, 9, tzinfo=UTC)
@@ -138,8 +138,8 @@ def store(site, monkeypatch):
 
 @pytest.fixture
 def env_login(monkeypatch):
-    monkeypatch.setenv("HANDLE_REMA1000_EMAIL", "a@example.com")
-    monkeypatch.setenv("HANDLE_REMA1000_PASSWORD", "hemmelig")
+    monkeypatch.setenv("SHOPPING_REMA1000_EMAIL", "a@example.com")
+    monkeypatch.setenv("SHOPPING_REMA1000_PASSWORD", "hemmelig")
 
 
 def saved(site: FakeSite, **extra: str) -> None:
@@ -226,7 +226,7 @@ async def test_refused_renewal_means_log_in_again(store, site):
 async def test_renewal_5xx_is_a_store_error_and_not_retried(store, site):
     site.access, site.refresh_status = jwt(NOW - timedelta(minutes=1)), 502
     saved(site, store_ids="263")
-    with pytest.raises(StoreError, match="502 ved fornyelse.*handle-mcp login rema1000"):
+    with pytest.raises(StoreError, match="502 ved fornyelse.*shopping-mcp login rema1000"):
         await store.delivery_slots(7)
     assert site.calls("/api/auth/refresh") == 1
 
@@ -237,7 +237,7 @@ async def test_second_renewal_5xx_in_a_row_means_log_in_again(store, site):
     saved(site, store_ids="263")
     with pytest.raises(StoreError, match="Prøv igen om lidt"):
         await store.delivery_slots(7)
-    with pytest.raises(StoreError, match="udløbet.*handle-mcp login rema1000"):
+    with pytest.raises(StoreError, match="udløbet.*shopping-mcp login rema1000"):
         await store.delivery_slots(7)
     assert site.calls("/api/auth/refresh") == 2 and site.calls("/api/oauth2/login") == 0
 
@@ -380,7 +380,7 @@ async def test_no_login_no_store_no_call(store, site):
 
 
 async def test_env_store_without_login_shows_the_store_not_times(store, site, monkeypatch):
-    monkeypatch.setenv("HANDLE_REMA1000_STORE_ID", "263")
+    monkeypatch.setenv("SHOPPING_REMA1000_STORE_ID", "263")
     info = await store.delivery_info()
     assert info.pickup_store == "Aalborg C, Hasseris" and info.next_available is None
     assert "Log ind for at se tiderne" in info.note
@@ -428,7 +428,7 @@ async def test_store_choices_search_name_postcode_and_city(store):
     assert text == "Aalborg C, Hasseris, 9000 Aalborg. Køb & Hent: ja"
 
 
-# `handle-mcp login rema1000` on a terminal
+# `shopping-mcp login rema1000` on a terminal
 
 
 async def test_choose_on_the_terminal(store, monkeypatch, capsys):

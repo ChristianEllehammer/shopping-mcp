@@ -7,14 +7,14 @@ from pathlib import Path
 import httpx
 import pytest
 
-from handle_mcp import server
+from shopping_mcp import server
 
 SRC = Path(__file__).parent.parent / "src"
 ANALYTICS = [r"umami", r"handlemcp\.dk", r"cloud\.umami", r"a6431afb", r"posthog", r"segment\.io"]
 
 
 def test_the_telemetry_module_is_gone():
-    for name in ("handle_mcp.telemetry", "handle_mcp.question"):
+    for name in ("shopping_mcp.telemetry", "shopping_mcp.question"):
         with pytest.raises(ModuleNotFoundError):
             importlib.import_module(name)
 

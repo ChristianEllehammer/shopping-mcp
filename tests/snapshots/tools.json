@@ -1,7 +1,7 @@
 [
  {
   "name": "add_recipe_to_cart",
-  "description": "Put a recipe's products in one store's cart, as get_recipe shows them.\nASK THE HUMAN FIRST: show the list from get_recipe and get a yes. Never orders or pays.\nAdds to what is already in the cart, so calling it twice adds twice.\n`have_at_home` items (salt, oil) are left out unless named in `include`. `skip` leaves out\ningredients; `swap` maps an ingredient (or product id) to one of its alternatives' product\nids. Names: ingredient or product id. Returns before/added/after per product, the skipped\nitems and the new cart. Check `ok` per product: a store can refuse some lines; tell the\nhuman which ones failed. BilkaToGo: one pack per product; `persons` is not used.\nREMA 1000: the cart is the shopping list \"handle-mcp\"; `persons` is not used, the packs are\nfor the recipe's own persons.",
+  "description": "Put a recipe's products in one store's cart, as get_recipe shows them.\nASK THE HUMAN FIRST: show the list from get_recipe and get a yes. Never orders or pays.\nAdds to what is already in the cart, so calling it twice adds twice.\n`have_at_home` items (salt, oil) are left out unless named in `include`. `skip` leaves out\ningredients; `swap` maps an ingredient (or product id) to one of its alternatives' product\nids. Names: ingredient or product id. Returns before/added/after per product, the skipped\nitems and the new cart. Check `ok` per product: a store can refuse some lines; tell the\nhuman which ones failed. BilkaToGo: one pack per product; `persons` is not used.\nREMA 1000: the cart is the shopping list \"shopping-mcp\"; `persons` is not used, the packs are\nfor the recipe's own persons.",
   "inputSchema": {
    "properties": {
     "store": {
@@ -134,7 +134,7 @@
  },
  {
   "name": "get_cart",
-  "description": "Show the cart as it is now: lines, fees, total, whether the minimum order is met and `url`, the\nstore's cart page where the human checks the cart and pays: give it to the human. With `store`\nthat store's cart; without, every store's cart keyed by store name, a failing store\n(e.g. no login) as {\"error\": ...} next to the others. REMA 1000: the cart is the shopping\nlist \"handle-mcp\" in REMA's app, where the human orders. Use it before set_cart_quantities to\nsee what is there; for past orders use get_orders.",
+  "description": "Show the cart as it is now: lines, fees, total, whether the minimum order is met and `url`, the\nstore's cart page where the human checks the cart and pays: give it to the human. With `store`\nthat store's cart; without, every store's cart keyed by store name, a failing store\n(e.g. no login) as {\"error\": ...} next to the others. REMA 1000: the cart is the shopping\nlist \"shopping-mcp\" in REMA's app, where the human orders. Use it before set_cart_quantities to\nsee what is there; for past orders use get_orders.",
   "inputSchema": {
    "properties": {
     "store": {
@@ -613,7 +613,7 @@
  },
  {
   "name": "set_cart_quantities",
-  "description": "Set ABSOLUTE quantities in one store's cart (0 removes the product). Never orders or pays. Product ids come from search_products, compare_basket or list_offers. Returns a result per product and the new cart with its `url`: give the human that link to check and pay. REMA 1000: sets the shopping list \"handle-mcp\", never another list.",
+  "description": "Set ABSOLUTE quantities in one store's cart (0 removes the product). Never orders or pays. Product ids come from search_products, compare_basket or list_offers. Returns a result per product and the new cart with its `url`: give the human that link to check and pay. REMA 1000: sets the shopping list \"shopping-mcp\", never another list.",
   "inputSchema": {
    "properties": {
     "store": {

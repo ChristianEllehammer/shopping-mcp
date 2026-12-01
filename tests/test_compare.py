@@ -10,15 +10,15 @@ import httpx
 import pytest
 from mcp import Client
 
-from handle_mcp import compare, match, server
-from handle_mcp import stores as registry
-from handle_mcp.candidates import brief
-from handle_mcp.compare import best_match
-from handle_mcp.match import is_oeko, pack_size, parse_item, parse_size, score
-from handle_mcp.models import DeliveryInfo, Product, StoreTerms
-from handle_mcp.privacy import jsonable
-from handle_mcp.stores.bilkatogo import BilkaStore
-from handle_mcp.stores.nemlig import NemligStore
+from shopping_mcp import compare, match, server
+from shopping_mcp import stores as registry
+from shopping_mcp.candidates import brief
+from shopping_mcp.compare import best_match
+from shopping_mcp.match import is_oeko, pack_size, parse_item, parse_size, score
+from shopping_mcp.models import DeliveryInfo, Product, StoreTerms
+from shopping_mcp.privacy import jsonable
+from shopping_mcp.stores.bilkatogo import BilkaStore
+from shopping_mcp.stores.nemlig import NemligStore
 
 WEEK_LIST = [
     "2 x letmælk 1 l",

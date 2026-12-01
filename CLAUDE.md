@@ -1,4 +1,4 @@
-# handle-mcp
+# shopping-mcp
 
 A local MCP server (stdio) for Danish grocery stores with home delivery. Goal and roadmap: the README. Findings about the stores: `docs/research.md`. How to contribute: `CONTRIBUTING.md`.
 
@@ -7,19 +7,19 @@ A local MCP server (stdio) for Danish grocery stores with home delivery. Goal an
 1. **The human always pays.** No code may order, pay, read cards, choose a delivery time or change the address. See `docs/adr/0001-the-human-always-pays.md`. `tests/test_safety.py` greps for forbidden endpoints.
 2. **Privacy first.** Every tool answer goes through `privacy.scrub()` in `app._out()`. Never return raw store JSON without it.
 3. **stdout is JSON-RPC.** Never `print()`. Log to stderr with `logging`.
-4. **No secrets in git.** Logins only in env vars, the OS keychain (`handle-mcp login <store>`) or `~/.config/handle-mcp/<store>.json` (chmod 600).
+4. **No secrets in git.** Logins only in env vars, the OS keychain (`shopping-mcp login <store>`) or `~/.config/shopping-mcp/<store>.json` (chmod 600).
 5. **Small and boring.** < ~550 lines per file in a store folder, < ~300 in every other file. No layer until two real users need it. A store that grows past the limit splits into mixins in its folder, `stores/<store>/<topic>.py`, never into a second layer. A folder per store is grouping, not a layer ([ADR 0011](docs/adr/0011-a-folder-per-store.md)).
-6. **No Claude attribution** in commits, PRs or comments.
+6. **Fork.** shopping-mcp is a fork of NJohansen/handle-mcp (MIT). Never push to or open PRs against upstream; no telemetry, no publishing (ADR 0019).
 
 ## Layout
 
 ```
-src/handle_mcp/
-  server.py        the entry point (`handle-mcp`, `python -m handle_mcp.server`); re-exports the tools
+src/shopping_mcp/
+  server.py        the entry point (`shopping-mcp`, `python -m shopping_mcp.server`); re-exports the tools
   app.py           the MCPServer, limits, store selection, error handling, `_out()`
   read_tools.py    the tools that read products, recipes, offers and nutrition; compare_basket
   cart_tools.py    the cart, delivery and order tools. Both register on app.mcp; nothing imports server.py
-  cli.py           `handle-mcp` entry: stdio server or `login [<store>]` (logins into the OS keychain)
+  cli.py           `shopping-mcp` entry: stdio server or `login [<store>]` (logins into the OS keychain)
   compare.py       compare_basket: best product per item, cheapest store
   candidates.py    the products per item the caller picks from, with flags
   match.py         words: does this product match the item?
@@ -28,8 +28,7 @@ src/handle_mcp/
   recipe_cart.py   add_recipe_to_cart: a recipe's products as absolute cart counts
   recipe_lines.py  list_recipes `ingredients` and `without`: each recipe in a list with its ingredient lines
   links.py         with_utm(): UTM tags on every cart link the human clicks
-  question.py      the Danish question before any count: who, why, what, where, how to say no
-  tui.py           how `handle-mcp login` looks on a real terminal (rich, prompt_toolkit); plain text in a pipe
+  tui.py           how `shopping-mcp login` looks on a real terminal (rich, prompt_toolkit); plain text in a pipe
   models.py        dataclasses; money is Decimal DKK
   privacy.py       scrub(): removes personal data
   stores/__init__.py  Store protocol, StoreError, load_login(), STORES
@@ -56,13 +55,13 @@ docs/tools.md      the tool table users read: stores per tool, what writes
 - Every tool has annotations: `READ`, `WRITE` (absolute cart quantities) or `ADD` (adds to the cart). Nothing else.
 - Every write tool says "Never orders or pays" in its description. A tool that adds to the cart says "ASK THE HUMAN FIRST". The tool never asks; the model does.
 - A tool that works in one store says so in its description and in `docs/tools.md`.
-- `tests/snapshots/tools.json` is the contract. A change to a tool's name, description or args is on purpose, in its own commit, with `HANDLE_UPDATE_SNAPSHOT=1`.
+- `tests/snapshots/tools.json` is the contract. A change to a tool's name, description or args is on purpose, in its own commit, with `SHOPPING_UPDATE_SNAPSHOT=1`.
 - Tool answers are small, readable JSON: money as strings in kroner with two decimals (`"12.95"`, `"39.00"`, never `"39"` or `"0.0"`; `privacy.jsonable()` formats every Decimal, see `docs/adr/0002-money-has-two-decimals.md`), dates ISO, no raw store fields. A missing fact is `null` with a reason next to it, not a guess.
 - A new rule or a changed one gets a short ADR in `docs/adr/`.
 
 ## Add a store
 
-1. Create `src/handle_mcp/stores/<name>/__init__.py` with a class that has every method in `stores.Store`. Topics that make it long go in mixins next to it, `stores/<name>/<topic>.py`.
+1. Create `src/shopping_mcp/stores/<name>/__init__.py` with a class that has every method in `stores.Store`. Topics that make it long go in mixins next to it, `stores/<name>/<topic>.py`.
 2. Raise `StoreError("clear Danish message")` for expected failures. Raise `NotImplementedError` if the store cannot do something.
 3. Add one line to `STORES` in `stores/__init__.py`.
 4. Tests: fixtures in `tests/fixtures/<name>/` are real answers with personal data replaced. Mock HTTP with `httpx.MockTransport`.
@@ -86,11 +85,11 @@ No change to `app.py` or the tools is needed.
 ```
 uv sync
 uv run pytest -q          # unit tests, no network
-HANDLE_UPDATE_SNAPSHOT=1 uv run pytest tests/test_protocol.py   # after changing a tool's name, description or args on purpose
+SHOPPING_UPDATE_SNAPSHOT=1 uv run pytest tests/test_protocol.py   # after changing a tool's name, description or args on purpose
 uv run ruff check . && uv run ruff format --check .
-HANDLE_LIVE=1 uv run pytest -m live   # read-only smoke tests against real stores (from step 3)
-HANDLE_LIVE=1 uv run pytest -m live -s tests/test_live_list.py   # 50 fixed items (tests/live_list.json): fails when no candidate fits
-HANDLE_LIVE=1 uv run pytest -m live -s tests/test_live_prices.py # the search price is the price the cart charges; reads the cart as it is
+SHOPPING_LIVE=1 uv run pytest -m live   # read-only smoke tests against real stores (from step 3)
+SHOPPING_LIVE=1 uv run pytest -m live -s tests/test_live_list.py   # 50 fixed items (tests/live_list.json): fails when no candidate fits
+SHOPPING_LIVE=1 uv run pytest -m live -s tests/test_live_prices.py # the search price is the price the cart charges; reads the cart as it is
 ```
 
 ## Workflow
@@ -104,27 +103,8 @@ One PR per change. Run the tests before you push, show the result, wait for OK.
 
 ## Release
 
-1. Bump `version` in `pyproject.toml` (`uv lock` follows) and both versions in `server.json`. Install commands say `handle-mcp@latest` ([ADR 0008](docs/adr/0008-install-the-latest-release.md)), so README, docs and the website need no change.
-2. Merge, then Actions > `release` > Run workflow on `main` with the version (`1.7.4`). It refuses a version that differs from `pyproject.toml` or has a tag. It tests and builds, waits for your approval of the `pypi` environment, publishes to PyPI (Trusted Publishing), then tags the commit `vX.Y.Z` and creates the GitHub release: title `X.Y.Z`, notes generated from the merged PR titles since the last release (edit them on GitHub after if you like).
-3. The `registry` job in the same run lists it in the official MCP Registry (`server.json`; the README holds the `mcp-name` line the registry checks). If a job failed, re-run that job.
-4. Semver: a tool's args or answer shape changes in a way old skills notice → major. New tool or field → minor. Fix → patch.
+No release process yet: this fork does not publish to PyPI or any registry.
 
-## Branches, commits and PRs (gitmoji)
+## Branches, commits and PRs
 
-Branch name = type + short slug. The type says what the branch solves:
-
-| Type | Gitmoji | Use for |
-|---|---|---|
-| `feature/` | ✨ | new tool, store or behaviour |
-| `fix/` | 🐛 | bug fix |
-| `hotfix/` | 🚑️ | urgent fix on main |
-| `refactor/` | ♻️ | same behaviour, better code |
-| `docs/` | 📝 | docs only |
-| `test/` | ✅ | tests only |
-| `chore/` | 🔧 | config, CI, dependencies |
-
-Example: branch `feature/compare-basket`, PR title `✨ Compare a basket across stores`.
-
-- Start every commit message and PR title with the gitmoji ([gitmoji.dev](https://gitmoji.dev)).
-- No emoji in branch names: they break shells and URLs. The prefix is enough.
-- One type per branch. Split mixed work into two branches.
+Branch type prefix (`feat/`, `fix/`, `docs/`, `chore/`), conventional commit subjects (`feat:`, `fix:`, `docs:`), one PR per change, never merged without the owner's yes.

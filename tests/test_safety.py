@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from handle_mcp import stores as registry
+from shopping_mcp import stores as registry
 
 ROOT = Path(__file__).parent.parent
 SRC = ROOT / "src"
@@ -66,7 +66,7 @@ def test_httpx_does_not_log_urls():
     """httpx logs every URL at INFO; nemlig's offer URL holds the personal UserId."""
     import logging
 
-    from handle_mcp import cli
+    from shopping_mcp import cli
 
     cli.configure_logging()
     assert not logging.getLogger("httpx").isEnabledFor(logging.INFO)
@@ -79,8 +79,8 @@ def test_gitignore_keeps_secrets_out():
 
 
 def test_login_from_env(monkeypatch):
-    monkeypatch.setenv("HANDLE_FAKE_EMAIL", "a@example.com")
-    monkeypatch.setenv("HANDLE_FAKE_PASSWORD", "x")
+    monkeypatch.setenv("SHOPPING_FAKE_EMAIL", "a@example.com")
+    monkeypatch.setenv("SHOPPING_FAKE_PASSWORD", "x")
     assert registry.load_login("fake") == {"email": "a@example.com", "password": "x"}
 
 
@@ -98,7 +98,7 @@ def test_login_file_must_be_private(tmp_path, monkeypatch):
 
 def test_missing_login_says_how_to_fix(tmp_path, monkeypatch):
     monkeypatch.setattr(registry, "CONFIG_DIR", tmp_path)
-    with pytest.raises(registry.StoreError, match="handle-mcp login fake"):
+    with pytest.raises(registry.StoreError, match="shopping-mcp login fake"):
         registry.load_login("fake")
 
 
@@ -109,8 +109,8 @@ def test_login_from_keychain_beats_file(tmp_path, monkeypatch):
     )
     registry.keychain_set("fake", "kc@example.com", {"token": "k"})
     assert registry.load_login("fake") == {"email": "kc@example.com", "session": {"token": "k"}}
-    monkeypatch.setenv("HANDLE_FAKE_EMAIL", "env@example.com")
-    monkeypatch.setenv("HANDLE_FAKE_PASSWORD", "e")
+    monkeypatch.setenv("SHOPPING_FAKE_EMAIL", "env@example.com")
+    monkeypatch.setenv("SHOPPING_FAKE_PASSWORD", "e")
     assert registry.load_login("fake")["email"] == "env@example.com"  # env wins
 
 
@@ -130,7 +130,7 @@ def test_no_keychain_falls_back_to_file(tmp_path, monkeypatch):
 
 def test_live_failures_do_not_print_logins(pytester, monkeypatch):
     """A failed live login must not show the password in pytest's traceback."""
-    monkeypatch.setenv("HANDLE_LIVE", "1")
+    monkeypatch.setenv("SHOPPING_LIVE", "1")
     monkeypatch.setenv("FAKE_PASSWORD", "hemmeligt-4711")
     pytester.makeini("[pytest]\nasyncio_default_fixture_loop_scope = function")
     pytester.makeconftest("from tests.conftest import pytest_configure  # noqa: F401")

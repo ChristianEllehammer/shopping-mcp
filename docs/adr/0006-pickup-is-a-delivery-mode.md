@@ -1,6 +1,6 @@
 # 0006: Pickup is a delivery mode
 
-A BilkaToGo cart can be set to pickup in a Bilka store. handle-mcp reads pickup carts and their pickup times. It never chooses a store, a time or a mode.
+A BilkaToGo cart can be set to pickup in a Bilka store. shopping-mcp reads pickup carts and their pickup times. It never chooses a store, a time or a mode.
 
 ## Modes
 

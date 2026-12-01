@@ -9,14 +9,14 @@ import httpx
 import pytest
 from mcp import Client
 
-from handle_mcp import compare, server
-from handle_mcp import stores as registry
-from handle_mcp.models import DeliveryInfo
+from shopping_mcp import compare, server
+from shopping_mcp import stores as registry
+from shopping_mcp.models import DeliveryInfo
 
 # STORES is the real dict: conftest swaps in fakes later
-from handle_mcp.stores import OFFER_CATEGORIES, STORES, StoreError
-from handle_mcp.stores import rema1000 as rema_module
-from handle_mcp.stores.rema1000 import DEPARTMENTS, NOTE, Rema1000Store, product
+from shopping_mcp.stores import OFFER_CATEGORIES, STORES, StoreError
+from shopping_mcp.stores import rema1000 as rema_module
+from shopping_mcp.stores.rema1000 import DEPARTMENTS, NOTE, Rema1000Store, product
 
 FIXTURES = Path(__file__).parent / "fixtures" / "rema1000"
 NOW = datetime(2026, 11, 10, 12, tzinfo=UTC)  # inside the offer week in offers.json
@@ -326,7 +326,7 @@ async def test_offers_skip_ended_offers_and_still_fill_the_limit(fake):
 
 
 def test_comma_blend_only_for_rema():
-    from handle_mcp.match import mixed
+    from shopping_mcp.match import mixed
 
     rema = {"store": "rema1000", "name": "HK. OKSEKØD, 35% GRØNT"}
     nemlig = {"store": "nemlig", "name": "Skinke, 12% vand"}

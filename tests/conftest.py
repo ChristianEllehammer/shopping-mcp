@@ -8,9 +8,9 @@ import pytest
 from keyring.backend import KeyringBackend
 from keyring.errors import PasswordDeleteError
 
-from handle_mcp import app
-from handle_mcp import stores as registry
-from handle_mcp.models import (
+from shopping_mcp import app
+from shopping_mcp import stores as registry
+from shopping_mcp.models import (
     Cart,
     CartLine,
     DeliveryInfo,
@@ -32,7 +32,7 @@ def pytest_configure(config):
     """Live tests log in for real. pytest's long tracebacks print every frame's arguments, and a
     failed login call carries the email and password (e.g. Bilka's Gigya form). So live runs get
     short tracebacks and no locals: a failure must never put a login in a log or a paste."""
-    if os.environ.get("HANDLE_LIVE") == "1":
+    if os.environ.get("SHOPPING_LIVE") == "1":
         config.option.tbstyle = "short"
         config.option.showlocals = False
 

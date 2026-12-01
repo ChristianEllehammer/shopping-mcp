@@ -1,6 +1,6 @@
 # 0019: No telemetry
 
-shopping-mcp is a fork of handle-mcp. Upstream sends anonymous usage counts to its own Umami site ([ADR 0005](0005-anonymous-usage-counts.md), [ADR 0014](0014-usage-counts-ask-first.md)). This fork removed that code completely: `telemetry.py`, the consent question, the `telemetry` command, the Umami website id and every event call.
+shopping-mcp is a fork of shopping-mcp. Upstream sends anonymous usage counts to its own Umami site ([ADR 0005](0005-anonymous-usage-counts.md), [ADR 0014](0014-usage-counts-ask-first.md)). This fork removed that code completely: `telemetry.py`, the consent question, the `telemetry` command, the Umami website id and every event call.
 
 ## Why
 

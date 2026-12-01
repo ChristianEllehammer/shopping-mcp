@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from handle_mcp import app, server
-from handle_mcp import stores as registry
-from handle_mcp.models import Product
-from handle_mcp.stores.bilkatogo import BilkaStore
-from handle_mcp.stores.nemlig.offers import offer_product
+from shopping_mcp import app, server
+from shopping_mcp import stores as registry
+from shopping_mcp.models import Product
+from shopping_mcp.stores.bilkatogo import BilkaStore
+from shopping_mcp.stores.nemlig.offers import offer_product
 from tests.conftest import BrokenStore
 
 ALLOWED = {

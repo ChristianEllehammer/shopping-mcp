@@ -3,12 +3,12 @@
 
 <img src="docs/hero.svg" alt="Give AI a budget, fill it cheaply, you pay and they deliver, unpack the week, enjoy dinner" width="800">
 
-# handle-mcp
+# shopping-mcp
 
 <a href="https://github.com/NJohansen/handle-mcp/stargazers"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/NJohansen/handle-mcp/stars.svg?mode=dark"><img src="https://shieldcn.dev/github/NJohansen/handle-mcp/stars.svg?mode=light" alt="GitHub stars"></picture></a>
-<a href="https://github.com/NJohansen/handle-mcp/graphs/traffic"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2FNJohansen%2Fhandle-mcp%2Fbadges%2Fclones.json&query=%24.message&label=clones&mode=dark"><img src="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2FNJohansen%2Fhandle-mcp%2Fbadges%2Fclones.json&query=%24.message&label=clones&mode=light" alt="git clones"></picture></a>
-<a href="https://pypi.org/project/handle-mcp/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/pypi/handle-mcp.svg?mode=dark"><img src="https://shieldcn.dev/pypi/handle-mcp.svg?mode=light" alt="PyPI version"></picture></a>
-<a href="https://pepy.tech/projects/handle-mcp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fpepy%2Fdt%2Fhandle-mcp.json&query=%24.message&label=downloads&mode=dark"><img src="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fpepy%2Fdt%2Fhandle-mcp.json&query=%24.message&label=downloads&mode=light" alt="PyPI downloads, all time"></picture></a>
+<a href="https://github.com/NJohansen/handle-mcp/graphs/traffic"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2FNJohansen%2Fshopping-mcp%2Fbadges%2Fclones.json&query=%24.message&label=clones&mode=dark"><img src="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2FNJohansen%2Fshopping-mcp%2Fbadges%2Fclones.json&query=%24.message&label=clones&mode=light" alt="git clones"></picture></a>
+<a href="https://pypi.org/project/shopping-mcp/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/pypi/shopping-mcp.svg?mode=dark"><img src="https://shieldcn.dev/pypi/shopping-mcp.svg?mode=light" alt="PyPI version"></picture></a>
+<a href="https://pepy.tech/projects/shopping-mcp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fpepy%2Fdt%2Fshopping-mcp.json&query=%24.message&label=downloads&mode=dark"><img src="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fpepy%2Fdt%2Fshopping-mcp.json&query=%24.message&label=downloads&mode=light" alt="PyPI downloads, all time"></picture></a>
 <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/license-MIT-blue.svg?mode=dark"><img src="https://shieldcn.dev/badge/license-MIT-blue.svg?mode=light" alt="license MIT"></picture></a>
 <br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/platforms-macOS_%7C_Windows_%7C_Linux-blue.svg?mode=dark"><img src="https://shieldcn.dev/badge/platforms-macOS_%7C_Windows_%7C_Linux-blue.svg?mode=light" alt="macOS, Windows, Linux"></picture>
@@ -30,7 +30,7 @@ An MCP server for Claude, ChatGPT, Grok, Codex or any other agent. It reads the 
 
 1. **Plan.** Give your agent a budget. It reads this week's offers and the recipes, and plans the meals around them.
 2. **Compare.** It prices the whole list in every store: pack sizes, offers, delivery fee and minimum order.
-3. **Fill.** It fills the cheapest store's cart with your login. Only the cart. (At REMA 1000: your shopping list "handle-mcp".)
+3. **Fill.** It fills the cheapest store's cart with your login. Only the cart. (At REMA 1000: your shopping list "shopping-mcp".)
 4. **Pay.** You open the store, check the cart, pick a delivery or pickup time and pay.
 
 Taste, budget and meal rules live in your own prompt or skill. The server finds and counts. [Build your own skill](docs/skills.md).
@@ -45,11 +45,11 @@ Taste, budget and meal rules live in your own prompt or skill. The server finds 
 ## Install
 
 ```sh
-uvx handle-mcp@latest login nemlig
-claude mcp add handle -- uvx handle-mcp@latest
+uvx shopping-mcp@latest login nemlig
+claude mcp add shopping -- uvx shopping-mcp@latest
 ```
 
-`@latest` runs the newest release at each start. To choose when to update, use a version instead, e.g. `handle-mcp@1.5.2` ([more](docs/setup.md)).
+`@latest` runs the newest release at each start. To choose when to update, use a version instead, e.g. `shopping-mcp@1.5.2` ([more](docs/setup.md)).
 
 Then ask:
 
@@ -71,7 +71,7 @@ Other stores, Claude Desktop, headless machines and AI agents (`--from-env`): [s
 | `get_nutrition` | no | ✓ | ✓ | ✓ | Nutrition per 100 g/ml from the label |
 | `compare_basket` | no | ✓ | ✓ | ✓ | Prices a list in every store, fees included, cheapest first |
 | `get_cart` | no | ✓ | ✓ | ✓ | Cart lines, fees, total, in one store or every store |
-| `set_cart_quantities` | **yes** | ✓ | ✓ | ✓ | Sets quantities in the cart (REMA 1000: the list "handle-mcp"). Nothing else |
+| `set_cart_quantities` | **yes** | ✓ | ✓ | ✓ | Sets quantities in the cart (REMA 1000: the list "shopping-mcp"). Nothing else |
 | `add_recipe_to_cart` | **yes** | ✓ | ✓ | ✓ | Puts a recipe's products in the cart, after your yes. Nothing else |
 | `get_delivery_info` | no | ✓ | ✓ | ✓ | Chosen time, fees |
 | `list_delivery_slots` | no | ✓ | ✓ | ✓ | Free times, cheapest first (REMA 1000: Køb & Hent times) |

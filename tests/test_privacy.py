@@ -6,8 +6,8 @@ from decimal import Decimal
 
 import pytest
 
-from handle_mcp import server
-from handle_mcp.privacy import REDACTED, jsonable, scrub, scrub_text
+from shopping_mcp import server
+from shopping_mcp.privacy import REDACTED, jsonable, scrub, scrub_text
 from tests.conftest import LEAK
 
 CALLS = [
@@ -193,7 +193,7 @@ def test_scrub_text_false_positives_are_accepted(text):
 def test_recipe_text_passes_scrub_unchanged():
     """get_recipe's photo link, intro, method and tip are the store's recipe text, not personal
     data: _out() keeps them as the store wrote them."""
-    from handle_mcp.models import RecipeDetails, RecipeSection
+    from shopping_mcp.models import RecipeDetails, RecipeSection
 
     recipe = RecipeDetails(
         store="nemlig",

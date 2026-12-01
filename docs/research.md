@@ -30,7 +30,7 @@ Skrevet før de første live kald. Punkter markeret **⚠ live** er stadig ikke 
 2. `GET /webapi/Token` → Bearer JWT, `expires_in: 300` (5 min).
 3. `POST /webapi/login` med XSRF + Bearer → cookie `.ASPXAUTH` (1 år).
 
-Konsekvens: gem kun cookies lokalt (`~/.config/handle-mcp/nemlig.json`, chmod 600). Hent ny Bearer ved 401. Log ind igen, kun hvis cookien er død.
+Konsekvens: gem kun cookies lokalt (`~/.config/shopping-mcp/nemlig.json`, chmod 600). Hent ny Bearer ved 401. Log ind igen, kun hvis cookien er død.
 HTTP redirects følges ikke automatisk ved login eller API-kald. 3xx svarer med en kontrolleret fejl i stedet for at videresende credentials eller sessioner. Queue-it afvises som kø, aldrig omgået.
 
 Krævede headers: `Platform: web`, `Device-Size: desktop`, `Version: <app-version>`, `X-Correlation-Id: <uuid4>`. Versionen kan ændre sig. **⚠ live:** hvad sker der med en gammel `Version`?
@@ -133,7 +133,7 @@ Kilde: [McAndersDK/handle-mcp-go](https://github.com/McAndersDK/handle-mcp-go) (
 - **Tilbud (offentlig):** avisvarer er `search/products?filter[labels]=9001&sort=department` (mærket Avisvare). 285 varer set 2026-11-07.
 - **Opskrifter (offentlig, bekræftet 2026-11-23):** `GET search/recipes?query=` (søgning), `GET rema1000dk/entities?filter[type]=recipe&filter[slug]=...` (én opskrift) og `...&filter[tags.sys.id]=<tag-id>&sort=-popularity` (en tag-side, som `shop.rema1000.dk/opskrifter/aftensmad`). Tags: `GET rema1000dk/entities?filter[type]=recipeTag` (30 stk.; "Avisopskrifter" er ugens retter fra avisen). `search/recipes` overser alle tag-filtre. Ingredienser har `digitalProduct` med `amount` = pakker ved opskriftens egne personer, `is_basic_ingredient` (salt, mel) og `active_product` (varen med priser). Intet kald regner om til andre personer. 708 opskrifter.
 - **Login:** REMA's egen OAuth: `POST cphapp.rema1000.dk/api/oauth2/login` med e-mail og kode, derefter redirects, der sætter cookies `access_token` (JWT, ca. 1 time), `refresh_token`, `api_session`, `AWSALB`, `AWSALBCORS`. Fornyelse: `POST shop.rema1000.dk/api/auth/refresh`; uden `api_session` og `AWSALB` svarer den 500. Den svarer også 500 (ikke 401), når sessionen er slut (set 2026-11-21: tre gange i træk med alle cookies). Fornyelsen virker efter mindst 1 time og 19 minutter (2026-11-11). Svaret giver et nyt `refresh_token`. Hvor længe `refresh_token` lever, er ukendt.
-- **Butikker og tider:** `GET v3/stores` (pagineret) og `GET v3/stores/{id}/time-slots` (dag -> `{from, to, is_available}` i UTC, 2 timer pr. tid, ingen pris). `v3/stores` svarer uden login (443 butikker, 5 sider à 100, 2026-11-09); `time-slots` svarer 401 uden login. En butik har `id`, `name`, `postal_code`, `city`, `is_click_and_collect_active`, men også telefon og købmandens navn: dem læser handle-mcp ikke.
+- **Butikker og tider:** `GET v3/stores` (pagineret) og `GET v3/stores/{id}/time-slots` (dag -> `{from, to, is_available}` i UTC, 2 timer pr. tid, ingen pris). `v3/stores` svarer uden login (443 butikker, 5 sider à 100, 2026-11-09); `time-slots` svarer 401 uden login. En butik har `id`, `name`, `postal_code`, `city`, `is_click_and_collect_active`, men også telefon og købmandens navn: dem læser shopping-mcp ikke.
 - **Indkøbslister:** `GET v3/users/{id}/shopping-lists`, `GET v2/shoppinglists/{id}?with=items` (aldrig `with=users`). Linjer har `amount`, `bought`, `store_item_id` og `store_item.pricing` (`price`, `normal_price`, `max_quantity`, `price_over_max`, `deposit`). Skrivning som sidens SDK: `POST v2/shoppinglists`, `POST .../items`, `PATCH .../items/{id}`, `PATCH v2/shoppinglists/{id}` med `{items:[{id, delete:true}]}`. **Ikke prøvet live.** Se ADR 0007.
 - **Kurv og betaling:** en rigtig kurv knyttet til butik, tid og kupon, og betalingsjobs. Rører vi aldrig (ADR 0001, 0007).
 - **Mangler:** intet ordre-endpoint, intet gebyr og intet minimumskøb i de kendte kald. Køb & Hent har pakke- og emballagegebyr efter ordrens størrelse ([handelsbetingelser](https://rema1000.dk/information/handelsbetingelser-scan-selv), 7.1).
@@ -173,6 +173,6 @@ Kilde: [McAndersDK/handle-mcp-go](https://github.com/McAndersDK/handle-mcp-go) (
 Hvis du finder svaret i DevTools → Network (Fetch/XHR): kopier kun URL og svar-felter, aldrig cookies, og læg et redigeret svar i `tests/fixtures/`.
 
 1. **nemlig:** står EAN/GTIN på produktsiden (`/webapi/…/product`)? Søgesvaret har det ikke.
-2. **nemlig:** hvad svarer API'et på en forældet `Version`-header? (I dag: `HANDLE_NEMLIG_APP_VERSION` kan sættes som env var.)
+2. **nemlig:** hvad svarer API'et på en forældet `Version`-header? (I dag: `SHOPPING_NEMLIG_APP_VERSION` kan sættes som env var.)
 
 Indtil da matcher v1 på navn + mængde i stedet for EAN hos nemlig.

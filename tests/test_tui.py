@@ -9,7 +9,7 @@ from prompt_toolkit.application import create_app_session
 from prompt_toolkit.input import create_pipe_input
 from prompt_toolkit.output import DummyOutput
 
-from handle_mcp import tui
+from shopping_mcp import tui
 
 DOWN, UP, ENTER, CTRL_C = "\x1b[B", "\x1b[A", "\r", "\x03"
 
@@ -87,7 +87,7 @@ def test_the_banner_and_a_frame_go_to_stderr_only(capsys):
     out = capsys.readouterr()
     assert out.out == ""  # stdout belongs to JSON-RPC
     for words in (
-        "HandleMCP",
+        "ShoppingMCP",
         "nemlig",
         "Titel",
         "Linje to",

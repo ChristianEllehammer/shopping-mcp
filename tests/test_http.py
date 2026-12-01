@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from handle_mcp.stores import StoreError, _http
+from shopping_mcp.stores import StoreError, _http
 
 
 @pytest.fixture(autouse=True)
