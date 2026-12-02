@@ -289,3 +289,25 @@ def test_no_source_file_opens_its_own_http_client_outside_the_stores():
         assert "httpx" not in path.read_text(encoding="utf-8").split('"""', 2)[-1] or path.name in (
             "http_json.py",
         ), path
+
+
+async def test_legacy_provider_set_quantities_refuses_directly_while_cart_writes_are_off(
+    cart_writes_off,
+):
+    from shopping_mcp.contract import guards
+    from shopping_mcp.contract.legacy import LegacyProvider
+    from shopping_mcp.contract.states import Availability
+
+    class Store:
+        name = "fake"
+        calls: list = []
+
+        async def set_quantities(self, items):
+            self.calls.append(items)
+            return []
+
+    store = Store()
+    refused = await LegacyProvider(store).set_quantities({"1": 9})  # bypasses guards.cart_write
+    assert refused.availability is Availability.UNAVAILABLE
+    assert refused.reason == guards.OFF_TEXT
+    assert store.calls == []  # the store was never reached
