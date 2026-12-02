@@ -1,13 +1,13 @@
-# 0001: The human always pays
+# 0001: Mennesket betaler altid
 
-shopping-mcp reads stores and changes cart quantities. It never places an order, pays, reads payment cards, chooses a delivery time or changes the address. Those endpoints do not exist in the code, and `tests/test_safety.py` fails if one appears.
+shopping-mcp læser fra butikker og ændrer antal i kurven. Den bestiller aldrig, betaler aldrig, læser aldrig betalingskort, vælger aldrig leveringstid og ændrer aldrig adressen. De endpoints findes ikke i koden, og `tests/test_safety.py` fejler, hvis et af dem dukker op.
 
-## Why
+## Hvorfor
 
-A cart change is reversible and costs nothing. An order spends money and commits the store to pack it. A bug, a misread API answer or a confused model must never be able to do that.
+En ændring i kurven kan gøres om og koster ingenting. En bestilling bruger penge og forpligter butikken til at pakke ordren. En fejl i koden, et misforstået API-svar eller en forvirret model må aldrig kunne gøre det.
 
-## Consequences
+## Konsekvenser
 
-- The human approves and pays on the store's own website or app.
-- Anything beyond the cart needs a new ADR that replaces or extends this one.
-- REMA 1000 has no cart we may touch. There, "the cart" is one shopping list in REMA's app, named `shopping-mcp` ([ADR 0007](0007-rema-cart-is-a-shopping-list.md)). The same limits hold: shopping-mcp sets item quantities on that list and nothing else. A Køb & Hent order starts from the list, but only the human turns it into an order, picks a time and pays.
+- Mennesket godkender og betaler på butikkens egen hjemmeside eller app.
+- Alt, der går videre end kurven, kræver en ny ADR, der erstatter eller udvider denne.
+- REMA 1000 har ingen kurv, vi må røre ved. Dér er "kurven" én indkøbsliste i REMAs app med navnet `shopping-mcp` ([ADR 0007](0007-rema-cart-is-a-shopping-list.md)). De samme grænser gælder: shopping-mcp sætter antal på varer på den liste og intet andet. En Køb & Hent-ordre starter fra listen, men kun mennesket gør den til en ordre, vælger tid og betaler.

@@ -1,5 +1,7 @@
 # 0014: Usage counts ask first
 
+> *Bemærk: Denne ADR er afløst (superseded) og bevares på engelsk som historisk dokumentation.*
+
 > **Superseded in this fork by [ADR 0019](0019-no-telemetry.md).** The upstream project (handle-mcp) counts usage in Umami; shopping-mcp removed all of it. Kept here as history.
 
 Counting is off until the human says yes. Before a yes, shopping-mcp sends nothing and writes no `telemetry.json`. What is counted stays as in [ADR 0005](0005-anonymous-usage-counts.md): five events, no id.

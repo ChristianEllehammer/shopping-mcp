@@ -1,22 +1,22 @@
-# 0012: A long login is split in the keychain
+# 0012: Et langt login deles op i nøgleringen
 
-A saved login longer than 1000 characters is split over several keychain entries. The entry `<store>` then holds `{"parts": n, "id": x}`, and the pieces are the entries `<store>.<x>.1` to `<store>.<x>.n`. A shorter login is one entry, as before. The code is `stores/_keychain.py`.
+Et gemt login på over 1000 tegn deles op over flere poster i nøgleringen. Posten `<store>` indeholder da `{"parts": n, "id": x}`, og delene ligger i posterne `<store>.<x>.1` til `<store>.<x>.n`. Et kortere login er én post som før. Koden ligger i `stores/_keychain.py`.
 
-## Why
+## Hvorfor
 
-Windows Credential Manager holds 2560 bytes per entry, and keyring writes UTF-16: about 1280 characters. A REMA 1000 session (two tokens and three cookies) is about 2500 characters as saved, so `shopping-mcp login rema1000` could not save on Windows (#151). The Windows backend also raises its own error type, not a `KeyringError`, so the human saw a traceback.
+Windows Credential Manager kan rumme 2560 bytes pr. post, og `keyring` skriver UTF-16: omkring 1280 tegn. En REMA 1000-session (to tokens og tre cookies) fylder omkring 2500 tegn, når den gemmes, så `shopping-mcp login rema1000` kunne ikke gemmes på Windows (#151). Windows-backend'en rejser også sin egen fejltype i stedet for en `KeyringError`, så brugeren så en traceback.
 
-The other choices were worse:
+De andre muligheder var værre:
 
-- Fall back to the login file without asking: the session would be in plain text on disk when the human asked for the keychain.
-- Save less of the session: the size of a token is the store's choice, and it can grow again.
+- Falde tilbage til login-filen uden at spørge: sessionen ville ligge i klar tekst på disken, når brugeren havde bedt om nøgleringen.
+- Gemme mindre af sessionen: størrelsen på et token bestemmes af butikken, og det kan vokse igen.
 
-## Consequences
+## Konsekvenser
 
-- The split is the same on every OS, so the tests on every OS cover it. The keychain in the tests has the Windows limit, and a test on Windows in CI writes a long login in the real Credential Manager.
-- The pieces are written first and the entry that points at them last, with a new id for each save. A reader gets the old login or the new one, never a mix. The old pieces are removed after the save, and `logout` removes all of them.
-- Two processes that save at the same moment can leave the pieces of the loser behind. They are encrypted, and nothing points at them.
-- A save that fails is caught whatever its type. `login` says so in Danish and names `--from-env`; the server logs a warning and continues.
-- An older shopping-mcp cannot read a split login. It asks for a new login.
-- On Linux, Secret Service can wait for ever on an unlock prompt nobody sees (a Raspberry Pi with no screen, #195). There a keychain call gets 30 seconds. After that it fails like a missing keychain: `login` names `--from-env`, and the server goes on to the login file. The process does not ask the keychain again. macOS and Windows show their own prompt, which is never cut short.
-- The call that timed out keeps running in its thread. If the keychain answers later, a login can be saved after `login` said it was not. It is encrypted, and the next `login` or `logout` replaces it.
+- Opdelingen er ens på alle styresystemer, så testene på alle styresystemer dækker den. Nøgleringen i testene har Windows-grænsen, og en test på Windows i CI skriver et langt login i den rigtige Credential Manager.
+- Delene skrives først, og posten, der peger på dem, skrives til sidst med et nyt id ved hver gemning. En læser får enten det gamle login eller det nye, aldrig en blanding. De gamle dele fjernes efter gemningen, og `logout` fjerner dem alle.
+- To processer, der gemmer i samme øjeblik, kan efterlade taberens dele. De er krypterede, og intet peger på dem.
+- En gemning, der fejler, fanges uanset fejltype. `login` siger det på dansk og nævner `--from-env`; serveren logger en advarsel og fortsætter.
+- En ældre version af shopping-mcp kan ikke læse et opdelt login. Den beder om et nyt login.
+- På Linux kan Secret Service vente uendeligt på en oplåsningsprompt, ingen ser (fx en Raspberry Pi uden skærm, #195). Dér får et kald til nøgleringen 30 sekunder. Derefter fejler det som en manglende nøglering: `login` nævner `--from-env`, og serveren går videre til login-filen. Processen spørger ikke nøgleringen igen. macOS og Windows viser deres egen prompt, som aldrig afbrydes.
+- Et kald, der fik timeout, kører videre i sin tråd. Hvis nøgleringen svarer senere, kan et login blive gemt, efter at `login` sagde, at det ikke blev det. Det er krypteret, og næste `login` eller `logout` erstatter det.

@@ -1,13 +1,13 @@
-# 0019: No telemetry
+# 0019: Ingen telemetri
 
-shopping-mcp is a fork of [handle-mcp](https://github.com/NJohansen/handle-mcp). Upstream sends anonymous usage counts to its own Umami site ([ADR 0005](0005-anonymous-usage-counts.md), [ADR 0014](0014-usage-counts-ask-first.md)). This fork removed that code completely: `telemetry.py`, the consent question, the `telemetry` command, the Umami website id and every event call.
+shopping-mcp er en fork af [handle-mcp](https://github.com/NJohansen/handle-mcp). Opstrømsprojektet sender anonym brugsstatistik til sit eget Umami-site ([ADR 0005](0005-anonymous-usage-counts.md), [ADR 0014](0014-usage-counts-ask-first.md)). Denne fork har fjernet al den kode helt: `telemetry.py`, samtykkespørgsmålet, kommandoen `telemetry`, Umami-website-id'et og samtlige hændelseskald.
 
-## Why
+## Hvorfor
 
-Counts that go to upstream's analytics would report this fork's users to someone who never asked for them. Making telemetry "off by default" would still leave a destination in the code. With no code there is nothing to switch on by mistake, by environment variable, or by an old config file.
+Tællinger, der går til opstrømsprojektets statistik, ville indberette denne forks brugere til nogen, der aldrig har bedt om dem. At gøre telemetri "slået fra som standard" ville stadig efterlade en modtager i koden. Når koden slet ikke findes, er der intet, der kan slås til ved en fejl, via en miljøvariabel eller via en gammel konfigurationsfil.
 
-## Consequences
+## Konsekvenser
 
-- The server's only network traffic is to the providers the human asks about.
-- `tests/test_no_telemetry.py` fails if the module comes back, if an analytics address appears in the source, or if a tool call makes a request that no provider asked for.
-- Cart links still carry `utm_*` tags (`utm_source=shoppingmcp`), so a store can see where a click came from. Nothing is counted on our side.
+- Serverens eneste netværkstrafik går til de kilder, mennesket spørger om.
+- `tests/test_no_telemetry.py` fejler, hvis modulet dukker op igen, hvis en statistikadresse optræder i kildekoden, eller hvis et værktøjskald laver en forespørgsel, som ingen kilde bad om.
+- Kurvlinks har stadig `utm_*`-tags (`utm_source=shoppingmcp`), så en butik kan se, hvor et klik kom fra. Der tælles intet på vores side.

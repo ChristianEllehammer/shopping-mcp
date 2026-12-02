@@ -1,20 +1,20 @@
-# 0003: Save the session, not the password
+# 0003: Gem sessionen, ikke kodeordet
 
-`shopping-mcp login <store>` uses the password for one login and forgets it. It saves only what the store gives back after a login:
+`shopping-mcp login <store>` bruger kodeordet til ét login og glemmer det derefter. Den gemmer kun det, butikken sender tilbage efter et login:
 
-- nemlig.com: the `.ASPXAUTH` cookie (lives 1 year).
-- BilkaToGo: the Gigya `login_token`, which buys a fresh 24-hour JWT on each start.
+- nemlig.com: `.ASPXAUTH`-cookien (lever i 1 år).
+- BilkaToGo: Gigyas `login_token`, som henter en frisk 24-timers JWT ved hver opstart.
 
-The keychain entry (and the `--from-env` file) is `{"email", "session"}`. When the session dies, the tool says "Login til <store> er udløbet. Kør i en terminal: shopping-mcp login <store>".
+Posten i nøgleringen (og `--from-env`-filen) er `{"email", "session"}`. Når sessionen udløber, siger værktøjet `"Login til <store> er udløbet. Kør i en terminal: shopping-mcp login <store>"`.
 
-## Why
+## Hvorfor
 
-On macOS any process running as the user can read a keychain item made by the `security` CLI, without a prompt (reported in #81). A stolen password is often reused elsewhere and cannot be revoked. A stolen session works only at one store and dies when you log out there or change the password. It also stops the password crossing the network on every server start.
+På macOS kan enhver proces, der kører som brugeren, læse en post i nøgleringen oprettet med `security`-CLI'et uden at spørge (rapporteret i #81). Et stjålet kodeord bliver ofte genbrugt andre steder og kan ikke tilbagekaldes. En stjålet session virker kun i én butik og dør, når du logger ud dér eller skifter kodeord. Det forhindrer også, at kodeordet sendes over netværket ved hver opstart af serveren.
 
-## Consequences
+## Konsekvenser
 
-- A login every time a session expires: about once a year at nemlig. Bilka's `login_token` lifetime is set by the store; we check it live.
-- A dead nemlig cookie gives an anonymous basket, not a 401. With a saved session the store checks that every basket it reads has an email, also before it changes quantities, so it never shops anonymously by mistake.
-- A Gigya rate limit or server error is "try again later", not an expired session.
-- Old entries with a password still work. After the next login with them, the store replaces the password with the session (`stores.save_session`).
-- Env vars `SHOPPING_<STORE>_EMAIL`/`_PASSWORD` still hold a password. They are the human's own choice; nothing is saved from them except by `--from-env`, which saves the session.
+- Der skal logges ind igen, hver gang en session udløber: omkring én gang om året hos nemlig. Levetiden for Bilkas `login_token` bestemmes af butikken; vi tjekker den live.
+- En død nemlig-cookie giver en anonym kurv, ikke en 401. Med en gemt session tjekker butikken, at hver kurv den læser har en e-mail — også før den ændrer antal — så den aldrig handler anonymt ved en fejl.
+- En ratebegrænsning eller serverfejl hos Gigya giver "prøv igen senere", ikke en udløbet session.
+- Gamle poster med et kodeord virker stadig. Efter næste login med dem erstatter butikken kodeordet med sessionen (`stores.save_session`).
+- Miljøvariablerne `SHOPPING_<STORE>_EMAIL`/`_PASSWORD` indeholder stadig et kodeord. Det er brugerens eget valg; intet gemmes fra dem undtagen med `--from-env`, som gemmer sessionen.

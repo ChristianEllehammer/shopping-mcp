@@ -1,21 +1,21 @@
-# 0016: Nemlig authentication redirects are disabled
+# 0016: Viderestillinger ved login hos nemlig er slået fra
 
-Nemlig's login and API calls use an HTTP client that does not follow redirects.
+Login og API-kald til nemlig bruger en HTTP-klient, der ikke følger viderestillinger (redirects).
 
-## Decision
+## Beslutning
 
-- `NemligStore._send()` rejects 3xx responses instead of forwarding the request.
-- Queue-it redirects keep their existing Danish queue error. They are not followed or bypassed.
-- The login JSON field `RedirectUrl` is not treated as an instruction to send the login request elsewhere.
-- A trusted redirect, if Nemlig later proves that one is required, must be implemented explicitly and manually with a narrow host allowlist.
+- `NemligStore._send()` afviser 3xx-svar i stedet for at sende forespørgslen videre.
+- Queue-it-viderestillinger beholder deres eksisterende danske køfejl. De følges og omgås ikke.
+- JSON-feltet `RedirectUrl` i loginsvaret behandles ikke som en instruktion om at sende loginforespørgslen et andet sted hen.
+- Hvis nemlig senere viser, at en betroet viderestilling er nødvendig, skal den implementeres eksplicit og manuelt med en snæver tilladelsesliste (allowlist) over værter.
 
-## Why
+## Hvorfor
 
-Httpx may repeat a 307 or 308 request to a different host, including the original method and body. The Nemlig login body contains the email and password. Automatic redirects could therefore forward credentials to an unexpected origin.
+Httpx kan gentage en 307- eller 308-forespørgsel til en anden vært med den oprindelige metode og body. Login-body'en til nemlig indeholder e-mail og kodeord. Automatiske viderestillinger kunne derfor sende loginoplysninger videre til en uventet oprindelse.
 
-The live login tested on 2026-11-18 returned a normal 200 response and used `RedirectUrl` only as JSON data. The live read-only Nemlig suite still passed with redirects disabled.
+Det live-login, der blev testet 2026-11-18, returnerede et normalt 200-svar og brugte kun `RedirectUrl` som JSON-data. Den skrivebeskyttede live-testsuite for nemlig bestod stadig med viderestillinger slået fra.
 
-## Consequences
+## Konsekvenser
 
-- Old or changed Nemlig endpoints that return an unexplained redirect fail safely.
-- A real and required Nemlig redirect needs explicit implementation and tests; it must not rely on automatic cross-host forwarding.
+- Gamle eller ændrede nemlig-endpoints, der returnerer en uforklarlig viderestilling, fejler sikkert.
+- En reel og nødvendig viderestilling hos nemlig kræver eksplicit implementering og test; den må ikke bero på automatisk videresendelse på tværs af værter.

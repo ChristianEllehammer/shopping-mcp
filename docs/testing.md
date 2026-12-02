@@ -1,15 +1,15 @@
-# Testing
+# Test
 
-| Layer | Command | What it proves |
+| Lag | Kommando | Hvad det beviser |
 |---|---|---|
-| Unit and adapter | `uv run pytest -q` | Our code reads real (recorded, scrubbed) store answers right. No network |
-| MCP protocol | `tests/test_protocol.py` (part of the above) | The tools as Claude sees them: JSON, errors, annotations. `tests/snapshots/tools.json` holds every tool's description: update on purpose with `SHOPPING_UPDATE_SNAPSHOT=1 uv run pytest tests/test_protocol.py` |
-| Safety | `tests/test_safety.py` (part of the above) | No order, payment, slot, "add recipe" or "clear cart" endpoint in the code |
-| Live, read only | `SHOPPING_LIVE=1 uv run pytest -m live` | The stores still answer as we expect. Needs logins. Never writes to the cart |
+| Enheds- og adaptertest | `uv run pytest -q` | Vores kode læser rigtige (optagede, rensede) svar fra butikkerne korrekt. Intet netværk |
+| MCP-protokol | `tests/test_protocol.py` (en del af ovenstående) | Værktøjerne, som Claude ser dem: JSON, fejl og annoteringer. `tests/snapshots/tools.json` indeholder beskrivelsen af hvert værktøj: opdatér den bevidst med `SHOPPING_UPDATE_SNAPSHOT=1 uv run pytest tests/test_protocol.py` |
+| Sikkerhed | `tests/test_safety.py` (en del af ovenstående) | Ingen endpoints til bestilling, betaling, leveringstid, "læg opskrift i kurv" eller "tøm kurv" i koden |
+| Live, kun læsning | `SHOPPING_LIVE=1 uv run pytest -m live` | Butikkerne svarer stadig, som vi forventer. Kræver logins. Skriver aldrig til kurven |
 
-## Run the live tests often
+## Kør live-testene ofte
 
-Stores change their APIs without notice. Run the live tests before a merge that touches a store,
-and on a schedule if you can, e.g. a scheduled task in your own tool that runs
-`SHOPPING_LIVE=1 uv run pytest -m live -q` on weekdays. Live tests only read: they never write to the
-cart, and they print short tracebacks without locals, so no login reaches a log.
+Butikker ændrer deres API'er uden varsel. Kør live-testene før et merge, der rører ved en butik,
+og gerne fast på et skema, hvis du kan — fx som en planlagt opgave i dit eget værktøj, der kører
+`SHOPPING_LIVE=1 uv run pytest -m live -q` på hverdage. Live-testene læser kun: de skriver aldrig til
+kurven, og de udskriver korte tracebacks uden lokale variabler, så intet login ender i en log.

@@ -1,13 +1,13 @@
-# 0004: Windows has no file modes
+# 0004: Windows har ingen filrettigheder (file modes)
 
-`load_login` refuses a login file that group or others can read (`chmod 600`). On Windows it skips that check. `config_set` also asks for mode `0o700` on the folder and `0o600` on the file; Windows ignores both.
+`load_login` afviser en login-fil, som gruppe eller andre kan læse (`chmod 600`). På Windows springes det tjek over. `config_set` beder også om rettigheden `0o700` på mappen og `0o600` på filen; Windows ignorerer begge dele.
 
-## Why
+## Hvorfor
 
-Windows has no POSIX mode bits. Python reports every file as `0o666`, so the check refused every login file, and `shopping-mcp login <store> --from-env` could never work on Windows (found by the first Windows CI run, #91). Checking the real Windows ACL needs a new dependency (pywin32) for a fallback few people use.
+Windows har ingen POSIX-rettighedsbits. Python rapporterer alle filer som `0o666`, så tjekket afviste enhver login-fil, og `shopping-mcp login <store> --from-env` kunne aldrig virke på Windows (fundet ved den første Windows CI-kørsel, #91). At tjekke den rigtige Windows ACL kræver en ny afhængighed (`pywin32`) til en fallback, som få bruger.
 
-## Consequences
+## Konsekvenser
 
-- On Windows the file is only as private as its folder. The default `~/.config/shopping-mcp` is in the user profile, which only that user (and admins) can read. A `SHOPPING_CONFIG_DIR` in a shared folder gets no warning.
-- The keychain (Windows Credential Locker) stays the recommended login on Windows. The file is a fallback, as on every OS.
-- macOS and Linux keep the check.
+- På Windows er filen kun lige så privat som sin mappe. Standardmappen `~/.config/shopping-mcp` ligger i brugerprofilen, som kun den bruger (og administratorer) kan læse. En `SHOPPING_CONFIG_DIR` i en delt mappe giver ingen advarsel.
+- Nøgleringen (Windows Credential Locker) er fortsat den anbefalede måde at logge ind på i Windows. Filen er en fallback, ligesom på alle andre styresystemer.
+- macOS og Linux beholder tjekket.

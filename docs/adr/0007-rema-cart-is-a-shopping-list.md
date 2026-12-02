@@ -1,53 +1,53 @@
-# 0007: REMA 1000's cart is a shopping list
+# 0007: REMA 1000s kurv er en indkøbsliste
 
-REMA 1000 is the third store. Its webshop is pickup only (Køb & Hent), in some stores. shopping-mcp never touches REMA's own cart: it is tied to a pickup store, a pickup time, a coupon and payment jobs, and all of that is the human's (ADR 0001, ADR 0006). The cart in shopping-mcp is a shopping list in REMA's app, the same lists the human already uses.
+REMA 1000 er den tredje butik. Dens webshop tilbyder kun afhentning (Køb & Hent) i visse butikker. shopping-mcp rører aldrig REMAs egen kurv: den er knyttet til en afhentningsbutik, en afhentningstid, en kupon og betalingsjobs, og alt det hører til mennesket (ADR 0001, ADR 0006). Kurven i shopping-mcp er en indkøbsliste i REMAs app — de samme lister, som mennesket allerede bruger.
 
-This extends ADR 0001: for REMA 1000, the list is the cart, and the list writes below are the only writes allowed. The list is close to an order, because REMA's terms say a Køb & Hent order starts from it. So the same lines hold as for a cart: the human opens the list, turns it into an order, picks the time and pays. shopping-mcp never does any of those.
+Dette udvider ADR 0001: for REMA 1000 er indkøbslisten kurven, og de skrivehandlinger på listen, der er beskrevet nedenfor, er de eneste tilladte skrivninger. Listen ligger tæt på en ordre, fordi REMAs handelsbetingelser siger, at en Køb & Hent-ordre starter fra den. Derfor gælder de samme grænser som for en kurv: mennesket åbner listen, gør den til en ordre, vælger tid og betaler. shopping-mcp gør aldrig noget af det.
 
-## One list called "shopping-mcp"
+## Én indkøbsliste ved navn "shopping-mcp"
 
-- `get_cart` and `set_cart_quantities` use the one list named exactly `shopping-mcp`. It is created on the first write and never made primary.
-- A line the human ticks off in the app (`bought: true`) is bought: `get_cart` leaves it out, and the next write removes it. The list empties itself while the human shops.
-- Quantities are absolute, and every write is read back, as in the other stores.
-- If a Køb & Hent order does not tick the lines off, the model asks "Er listen handlet?" and empties the list after a yes.
+- `get_cart` og `set_cart_quantities` bruger den ene indkøbsliste, der hedder præcis `shopping-mcp`. Den oprettes ved første skrivning og gøres aldrig til primær liste.
+- En linje, som mennesket krydser af i appen (`bought: true`), er købt: `get_cart` udelader den, og næste skrivning fjerner den. Listen tømmer sig selv, mens mennesket handler.
+- Antal er absolutte, og hver skrivning læses tilbage igen, ligesom i de andre butikker.
+- Hvis en Køb & Hent-ordre ikke krydser linjerne af, spørger modellen `"Er listen handlet?"` og tømmer listen efter et ja.
 
-## Safe writes
+## Sikre skrivninger
 
-Creating the list and adding a line are POSTs, not absolute. They are never retried blindly: after a timeout, a network error, a 429 or a 5xx, the adapter reads the list again, up to 3 times 1 second apart, and POSTs only if the list or the line is still missing. Changes and removals set absolute values and keep the normal retries.
+At oprette listen og tilføje en linje er POST-kald, ikke absolutte opdateringer. De gentages aldrig blindt: efter en timeout, en netværksfejl, en 429 eller en 5xx læser adapteren listen igen — op til 3 gange med 1 sekunds mellemrum — og sender kun POST igen, hvis listen eller linjen stadig mangler. Ændringer og fjernelser sætter absolutte værdier og beholder de normale genforsøg.
 
-A read that lags can still let a second list or line through. The adapter recovers by itself, so the human never has to clean up:
+En læsning, der halter bagefter, kan stadig slippe en ekstra liste eller linje igennem. Adapteren retter det selv, så mennesket aldrig skal rydde op:
 
-- Two or more lists named `shopping-mcp`: the one with the lowest id is the list. Ids are compared as numbers. The others are left alone, never deleted, and `get_cart` warns with their count, never their names.
-- A product on two lines of the list: its quantity is the sum. The next write sets the first line and removes the others.
+- To eller flere lister med navnet `shopping-mcp`: den med det laveste id er listen. Id'er sammenlignes som tal. De andre lades være og slettes aldrig, og `get_cart` advarer med antallet af dem, aldrig med deres navne.
+- En vare på to linjer i listen: antallet er summen. Næste skrivning sætter den første linje og fjerner de andre.
 
-## The pickup store
+## Afhentningsbutikken
 
-`shopping-mcp login rema1000` asks for one or more stores, in order, on the human's own terminal. The choice is saved locally with the session. Nothing is set at REMA. A store without Køb & Hent can be chosen: the list is also for shopping in the store yourself, and pickup times appear when the store gets Køb & Hent. The first chosen store with Køb & Hent gives `pickup_store` and the pickup times.
+`shopping-mcp login rema1000` spørger efter en eller flere butikker i rækkefølge i menneskets egen terminal. Valget gemmes lokalt sammen med sessionen. Intet ændres hos REMA. En butik uden Køb & Hent kan også vælges: listen bruges også til at handle selv i butikken, og afhentningstider dukker op, når butikken får Køb & Hent. Den første valgte butik med Køb & Hent giver `pickup_store` og afhentningstiderne.
 
-## Fees
+## Gebyrer
 
-Køb & Hent has a packing fee and a packaging fee that vary with the order size (terms, part 7.1). The calls we know do not give them, so `fees` is `null` with a reason, and `compare_basket` says the fee is missing. The trip to the store is not priced (ADR 0006).
+Køb & Hent har et pakkegebyr og et emballagegebyr, der afhænger af ordrens størrelse (handelsbetingelser, afsnit 7.1). De kald, vi kender, oplyser dem ikke, så `fees` er `null` med en forklaring, og `compare_basket` siger, at gebyret mangler. Turen til butikken prissættes ikke (ADR 0006).
 
-## Never
+## Aldrig
 
-The adapter never calls REMA's cart or payment endpoints, sets a store, a time or a coupon, touches another list, deletes a list, makes a list primary, shares a list, or reads a list `with=users` (names and emails). `tests/test_safety.py` greps for `v3/cart`, `v3/jobs`, `vendor-baskets`, `checkoutCallback`, `/payment`, a `DELETE` and `primary` set to true.
+Adapteren kalder aldrig REMAs kurv- eller betalings-endpoints, vælger aldrig butik, tid eller kupon, rører aldrig en anden liste, sletter aldrig en liste, gør aldrig en liste primær, deler aldrig en liste og læser aldrig en liste med `with=users` (navne og e-mails). `tests/test_safety.py` søger med grep efter `v3/cart`, `v3/jobs`, `vendor-baskets`, `checkoutCallback`, `/payment`, en `DELETE` og `primary` sat til true.
 
-## Counting
+## Optælling
 
-A filled list is not a filled cart. It is counted as its own event, `list_filled` (store, total rounded to 50 kr, item count), with the same rule as `cart_filled` in ADR 0005: once per list, after 30 minutes without changes. Kept apart, so the numbers for the stores never mix carts and lists.
+En fyldt indkøbsliste er ikke en fyldt kurv. Den tælles som sin egen hændelse, `list_filled` (butik, total afrundet til 50 kr., antal varer), med samme regel som `cart_filled` i ADR 0005: én gang pr. liste efter 30 minutter uden ændringer. De holdes adskilt, så tallene for butikkerne aldrig blander kurve og lister.
 
-## Why
+## Hvorfor
 
-- A list is the one place REMA lets a program write that the human sees and controls, and that cannot order, pick a time or take money.
-- One fixed name keeps shopping-mcp away from the human's own lists and gives one list, not a new one each day.
-- REMA's own webshop makes the same list calls, so they are what REMA expects to see.
+- En indkøbsliste er det eneste sted, REMA lader et program skrive, som mennesket kan se og styre, og som ikke kan bestille, vælge tid eller trække penge.
+- Ét fast navn holder shopping-mcp væk fra menneskets egne lister og giver én liste i stedet for en ny hver dag.
+- REMAs egen webshop laver de samme listekald, så det er dem, REMA forventer at se.
 
-Facts and design from the Go port [McAndersDK/handle-mcp-go](https://github.com/McAndersDK/handle-mcp-go) (MIT): its ADR 0008 and research, verified live 2026-11-07. It uses one list per day; we use one fixed list.
+Fakta og design fra Go-porten [McAndersDK/handle-mcp-go](https://github.com/McAndersDK/handle-mcp-go) (MIT): dens ADR 0008 og research, bekræftet live 2026-11-07. Den bruger én liste pr. dag; vi bruger én fast liste.
 
-## Proven live
+## Bekræftet live
 
-The list writes ran live on 9 November 2026 (`tests/test_live_rema_list.py`): the list "shopping-mcp" was made, not primary, one product went on and off again, and the human's own primary list was not touched.
+Skrivninger til indkøbslisten kørte live den 9. november 2026 (`tests/test_live_rema_list.py`): listen "shopping-mcp" blev oprettet, ikke som primær, én vare blev lagt på og fjernet igen, og menneskets egen primære liste blev ikke rørt.
 
-## Not proven live
+## Ikke bekræftet live
 
-REMA's own terms say a Køb & Hent order starts from the shopping list ([handelsbetingelser](https://rema1000.dk/information/handelsbetingelser-scan-selv), part 3). Whether the order ticks the lines off is not known.
+REMAs egne vilkår siger, at en Køb & Hent-ordre starter fra indkøbslisten ([handelsbetingelser](https://rema1000.dk/information/handelsbetingelser-scan-selv), afsnit 3). Om ordren krydser linjerne af, vides ikke.

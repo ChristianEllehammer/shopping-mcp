@@ -1,11 +1,11 @@
-# Troubleshooting
+# Fejlfinding
 
-Errors from a store come back to the agent as one short Danish line, e.g. `nemlig: ...`. One store failing never stops the others.
+Fejl fra en butik kommer tilbage til agenten som én kort dansk linje, fx `nemlig: ...`. At én butik fejler, stopper aldrig de andre.
 
-| Message | Fix |
+| Besked | Løsning |
 |---|---|
-| `Intet login til <store>` | Run `shopping-mcp login <store>` in a terminal. |
-| `afviser login. Tjek email og kodeord.` | Wrong email or password. Run `shopping-mcp login <store>` again. |
-| `nemlig.com har kø lige nu (queue-it)` | nemlig has a queue. Try again in a few minutes. |
-| `Kurven er sat til afhentning` (BilkaToGo) | Choose home delivery (not pickup) once on bilkatogo.dk. |
-| `uventet fejl (...)` | The store's API may have changed. The log on stderr has the details. Please open an issue. |
+| `Intet login til <store>` | Kør `shopping-mcp login <store>` i en terminal. |
+| `afviser login. Tjek email og kodeord.` | Forkert e-mail eller kodeord. Kør `shopping-mcp login <store>` igen. |
+| `nemlig.com har kø lige nu (queue-it)` | nemlig har kø. Prøv igen om et par minutter. |
+| `Kurven er sat til afhentning` (BilkaToGo) | Vælg hjemlevering (ikke afhentning) én gang på bilkatogo.dk. |
+| `uventet fejl (...)` | Butikkens API kan have ændret sig. Loggen på stderr indeholder detaljerne. Opret gerne et issue. |
