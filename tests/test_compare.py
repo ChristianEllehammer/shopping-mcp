@@ -106,12 +106,14 @@ class CatalogStore:
 
 
 class Nemlig(CatalogStore):
+    name = "nemlig"
     catalog = NEMLIG
     terms_ = StoreTerms("nemlig", True, Decimal(29), {"poser": Decimal(6)}, Decimal(300))
     note = "Leveringsgebyret afhænger af den valgte tid (19-51 kr.)."
 
 
 class Bilka(CatalogStore):
+    name = "bilkatogo"
     catalog = BILKA
     terms_ = StoreTerms("bilkatogo", True, Decimal(39), {"pakkeservice": Decimal(39)}, Decimal(500))
 
@@ -126,6 +128,12 @@ class GuessStore(CatalogStore):
         if "selleri" in query:
             return []
         return [p("guess", "chocolate", "Chokolade", "30.00")]
+
+
+@pytest.fixture(autouse=True)
+def grocery_logins(monkeypatch):
+    """Synthetic stores represent already-authorized accounts; never log in for real."""
+    monkeypatch.setattr(registry, "has_login", lambda name: True)
 
 
 @pytest.fixture
@@ -241,12 +249,13 @@ async def test_week_list_in_both_stores(two_stores):
     assert nemlig["total"] == "448.80"
     assert nemlig["minimum_met"] is True
     assert nemlig["notes"] == [Nemlig.note]
-    assert bilka["minimum_met"] is False  # 334.50 kr. < 500 kr.
+    assert bilka["minimum_met"] is None  # incomplete basket, no known full total
 
-    # Compared on the 14 items both stores have, plus fees.
-    assert result["comparable_totals"] == {"nemlig": "409.80", "bilkatogo": "412.50"}
-    assert result["cheapest"] == "nemlig"  # Bilka is cheaper on goods but has higher fees
-    assert "Tjek dem" in result["summary"]
+    # Only the complete basket is ranked, using the whole list and fees.
+    assert result["comparable_totals"] == {"nemlig": "448.80"}
+    assert result["cheapest"] == "nemlig"
+    assert bilka["total"]["unknown"] and not bilka["complete"]
+    assert "Ikke rangeret" in result["summary"]
 
 
 async def test_one_broken_store_does_not_stop_the_compare(monkeypatch):
@@ -256,14 +265,15 @@ async def test_one_broken_store_does_not_stop_the_compare(monkeypatch):
     result = await server.compare_basket(["rugbrød"])
     assert "500" in result["stores"]["broken"]["error"]
     assert result["cheapest"] == "nemlig"  # 22 + 35 kr. fees beats 18 + 78 kr.
-    assert "Fejl: broken." in result["summary"]
+    assert result["stores"]["broken"]["status"] == "unavailable"
 
 
-async def test_no_winner_when_only_one_store_answers(monkeypatch):
+async def test_one_complete_store_can_be_ranked(monkeypatch):
     monkeypatch.setattr(registry, "STORES", {"nemlig": Nemlig, "broken": BrokenCatalog})
     result = await server.compare_basket(["rugbrød"])
-    assert result["cheapest"] is None
-    assert result["summary"] == "Kun nemlig kunne prise listen. Fejl: broken."
+    assert result["cheapest"] == "nemlig"
+    assert result["ranked"] == ["nemlig"]
+    assert result["stores"]["broken"]["status"] == "unavailable"
 
 
 class BrokenCatalog(CatalogStore):
@@ -351,7 +361,7 @@ async def test_failing_delivery_info_keeps_the_prices(monkeypatch):
 
 
 @pytest.mark.parametrize("minimum", [None, Decimal(10), Decimal(20), Decimal(50)])
-async def test_guess_is_in_quote_totals_and_named_in_note(monkeypatch, minimum):
+async def test_guess_is_excluded_from_quote_totals_and_named_in_note(monkeypatch, minimum):
     monkeypatch.setattr(GuessStore, "terms_", StoreTerms("guess", True, Decimal(10), {}, minimum))
     monkeypatch.setattr(registry, "STORES", {"guess": GuessStore})
     result = await server.compare_basket(["rugbrød", "kyllingelår"])
@@ -359,10 +369,11 @@ async def test_guess_is_in_quote_totals_and_named_in_note(monkeypatch, minimum):
 
     assert quote["lines"][1]["guess"] and not quote["lines"][1]["sure"]
     assert quote["lines"][1]["line_total"] == "30.00"
-    assert quote["products_total"] == "45.00"
-    assert quote["total"] == "55.00"
+    assert quote["products_total"]["unknown"]
+    assert quote["total"]["unknown"]
+    assert not quote["complete"] and result["cheapest"] is None
     assert quote["fees"] == {"levering": "10.00"}
-    assert quote["minimum_met"] is (None if minimum is None else Decimal(45) >= minimum)
+    assert quote["minimum_met"] is None
     assert any("kyllingelår" in note and "gæt" in note for note in quote["notes"])
 
 
@@ -371,17 +382,17 @@ async def test_multiple_guesses_missing_item_and_store_comparison(monkeypatch):
     result = await server.compare_basket(["rugbrød", "kyllingelår", "pasta", "selleri"])
     guess = result["stores"]["guess"]
 
-    assert guess["products_total"] == "75.00" and guess["total"] == "85.00"
-    assert guess["minimum_met"] is True
-    assert guess["missing"] == ["selleri"]
+    assert guess["products_total"]["unknown"] and guess["total"]["unknown"]
+    assert guess["minimum_met"] is None
+    assert guess["missing"] == ["kyllingelår", "pasta", "selleri"]
     assert [line["item"] for line in guess["lines"] if line["guess"]] == [
         "kyllingelår",
         "pasta",
     ]
     assert all(item in guess["notes"][0] for item in ("kyllingelår", "pasta"))
-    assert result["comparable_totals"] == {"guess": "25.00", "bilkatogo": "96.00"}
-    assert result["cheapest"] == "guess"
-    assert "1 varer" in result["summary"] and "usikre" in result["summary"]
+    assert result["comparable_totals"] == {}
+    assert result["cheapest"] is None
+    assert "Ingen kurv er komplet" in result["summary"]
 
 
 async def test_guess_in_every_store_has_no_winner(monkeypatch):
@@ -393,10 +404,10 @@ async def test_guess_in_every_store_has_no_winner(monkeypatch):
     result = await server.compare_basket(["kyllingelår"])
     assert result["cheapest"] is None
     assert all(quote["total"] is not None for quote in result["stores"].values())
-    assert "Ingen vare blev fundet i alle butikker" in result["summary"]
+    assert "Ingen kurv er komplet" in result["summary"]
 
 
-async def test_guess_total_is_numeric_over_mcp(monkeypatch):
+async def test_guess_total_is_unknown_over_mcp(monkeypatch):
     monkeypatch.setattr(registry, "STORES", {"guess": GuessStore})
     async with Client(server.mcp, mode="legacy") as client:
         result = await client.call_tool(
@@ -406,8 +417,8 @@ async def test_guess_total_is_numeric_over_mcp(monkeypatch):
     quote = json.loads("".join(c.text for c in result.content if c.type == "text"))["stores"][
         "guess"
     ]
-    assert quote["products_total"] == "30.00" and quote["total"] == "40.00"
-    assert quote["minimum_met"] is True
+    assert quote["products_total"]["unknown"] and quote["total"]["unknown"]
+    assert quote["minimum_met"] is None
     assert quote["lines"][0]["candidates"][0]["name_match"] == "none"
     assert quote["fees"] == {"levering": "10.00"}
     assert "kyllingelår" in quote["notes"][0]
@@ -1178,3 +1189,32 @@ def test_a_guess_is_still_the_suggestion_marked_no_name_match():
     line = best_match("pasta", [p("x", "pe", "Penne", "10.00", "500 g")])
     assert line.guess and len(line.candidates) == 1
     assert line.candidates[0]["suggested"] and line.candidates[0]["name_match"] == "none"
+
+
+async def test_grocery_tool_preserves_quantity_limits(monkeypatch):
+    gift = p("nemlig", "gift", "Rugbrød", "0.00", "500 g")
+    gift.max_per_order, gift.price_over_limit = 1, Decimal(20)
+    monkeypatch.setattr(Nemlig, "catalog", [gift])
+    monkeypatch.setattr(registry, "STORES", {"nemlig": Nemlig})
+    out = await server.compare_basket(["rugbrød 1.5 kg"])
+    quote = out["stores"]["nemlig"]
+    assert quote["lines"][0]["quantity"] == 3
+    assert quote["lines"][0]["line_total"] == "40.00"
+    assert quote["total"] == "75.00"  # 40 + delivery 29 + bags 6
+
+
+async def test_grocery_tool_prices_for_the_delivery_day(monkeypatch):
+    bread = p("nemlig", "bread", "Rugbrød", "10.00", "500 g")
+    bread.offer_until, bread.before_price = date(2026, 11, 4), Decimal(20)
+
+    class FutureDelivery(Nemlig):
+        catalog: ClassVar[list[Product]] = [bread]
+
+        async def delivery_info(self):
+            return DeliveryInfo("nemlig", next_available=date(2026, 11, 5))
+
+    monkeypatch.setattr(registry, "STORES", {"nemlig": FutureDelivery})
+    quote = (await server.compare_basket(["rugbrød 500 g"]))["stores"]["nemlig"]
+    assert quote["lines"][0]["line_total"] == "20.00"
+    assert "Tilbuddet slutter" in quote["lines"][0]["note"]
+    assert quote["total"] == "55.00"

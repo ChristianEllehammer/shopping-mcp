@@ -47,7 +47,8 @@ LOGIN = {C.ORDER_READS, C.CART_WRITES, C.DELIVERY_INFO}  # the default for any o
 NEEDS_LOGIN = {
     "nemlig": {C.CATALOG_SEARCH, *LOGIN},
     "bilkatogo": {C.CATALOG_SEARCH, C.OFFERS, C.GROCERY, *LOGIN},
-    "rema1000": {C.CART_WRITES, C.DELIVERY_INFO},
+    # Pickup notes/terms are public; unknown fees and login-only times stay unknown.
+    "rema1000": {C.CART_WRITES},
 }
 SHIPPING = "Fragt afhænger af kurven og leveringstiden: se leveringsinfo."
 
@@ -66,6 +67,9 @@ def to_offer(store: str, p: Any, seen: datetime) -> Offer:
         before_price=num("before_price"),
         offer_until=get(p, "offer_until"),
         category=get(p, "category"),
+        campaign=get(p, "campaign"),
+        max_per_order=get(p, "max_per_order"),
+        price_over_limit=num("price_over_limit"),
     )
     available = get(p, "available")
     return Offer(
@@ -131,11 +135,24 @@ class LegacyProvider(Provider):
         )
 
     async def delivery_terms(self) -> Outcome[DeliveryTerms]:
+        from shopping_mcp.compare import _day
+
+        try:
+            info = await self.store.delivery_info()
+        except (NotImplementedError, registry.StoreError):
+            info = None
+
         def convert(t: Any) -> DeliveryTerms:
             fee = get(t, "delivery_fee")
             return DeliveryTerms(
                 shipping_cost=Decimal(str(fee)) if fee is not None else Unknown(SHIPPING),
                 minimum_order=get(t, "minimum_order"),
+                other_fees=get(t, "other_fees") or {},
+                home_delivery=get(t, "home_delivery"),
+                delivery_mode=get(t, "delivery_mode"),
+                pickup_store=get(t, "pickup_store"),
+                note=get(info, "note") if info is not None else None,
+                delivery_day=_day(info),
             )
 
         return await self._run(self.store.terms, convert)

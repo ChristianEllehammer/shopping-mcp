@@ -89,6 +89,9 @@ class GroceryFacts:
     before_price: Decimal | None = None
     offer_until: date | None = None
     category: str | None = None
+    campaign: str | None = None
+    max_per_order: int | None = None
+    price_over_limit: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -144,6 +147,11 @@ class DeliveryTerms:
         default_factory=lambda: Unknown("Leveringstid er ikke oplyst.")
     )
     note: str | None = None
+    other_fees: dict[str, Decimal] = field(default_factory=dict)
+    home_delivery: bool | None = None
+    delivery_mode: str | None = None
+    pickup_store: str | None = None
+    delivery_day: date | None = None
 
 
 @dataclass(frozen=True)

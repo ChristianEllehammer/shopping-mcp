@@ -24,7 +24,7 @@ Opstrømsprojektets `Store`-protokol har én samlet liste på 17 metoder, som hv
 
 ## Konsekvenser
 
-- Eksisterende værktøjer og deres svar er uændrede; tre nye skrivebeskyttede værktøjer bruger kontrakten.
+- Tre nye skrivebeskyttede værktøjer bruger kontrakten. `compare_basket` er efterfølgende flyttet til samme kontrakt i issue #2; navn og argumenter er bevaret.
 - En ny kilde kræver én klasse og én linje i registret og skal bestå `tests/test_provider_contract.py`.
-- `compare_basket` (opstrøms, dagligvarer) er urørt og sammenligner stadig ud fra de varer, hver butik har. `compare_offers_basket` er den strenge variant.
+- `compare_basket` bevarer dagligvarernes mængde- og prisregler, men rangerer nu kun komplette kurve med kendt total og lagerstatus. Ordmatch er mulige erstatninger; søgegæt uden navnematch medregnes ikke. `compare_offers_basket` tager også eksplicitte vareidentifikatorer og kræver som standard eksakte match. Se ændringerne i [værktøjsoversigten](../tools.md#compare_basket-og-kildekontrakten).
 - Brugere, der tidligere fyldte kurve med forken, skal nu sætte én miljøvariabel.
