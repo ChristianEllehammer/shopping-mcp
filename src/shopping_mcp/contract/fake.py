@@ -13,6 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from shopping_mcp.contract import guards
 from shopping_mcp.contract.model import (
     Attribute,
     Condition,
@@ -171,6 +172,8 @@ class FakeProvider(Provider):
     async def set_quantities(self, items: dict[str, int]) -> Outcome[dict[str, int]]:
         if blocked := self._gate(Capability.CART_WRITES, "set_quantities"):
             return blocked
+        if not guards.cart_writes_enabled():
+            return Outcome.unavailable(guards.OFF_TEXT)
         self.cart.update(items)
         self.cart = {k: v for k, v in self.cart.items() if v}
         return Outcome.ok(dict(self.cart))

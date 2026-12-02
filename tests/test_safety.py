@@ -313,3 +313,16 @@ async def test_legacy_provider_set_quantities_refuses_directly_while_cart_writes
     assert refused.availability is Availability.UNAVAILABLE
     assert refused.reason == guards.OFF_TEXT
     assert store.calls == []  # the store was never reached
+
+
+async def test_fake_provider_set_quantities_refuses_directly_while_cart_writes_are_off(
+    cart_writes_off,
+):
+    from shopping_mcp.contract import guards
+    from shopping_mcp.contract.fake import FakeProvider
+    from shopping_mcp.contract.states import Availability
+
+    shop = FakeProvider("demo-a", writable=True)
+    refused = await shop.set_quantities({"A-1": 1})  # bypasses guards.cart_write
+    assert refused.availability is Availability.UNAVAILABLE and refused.reason == guards.OFF_TEXT
+    assert shop.cart == {}
