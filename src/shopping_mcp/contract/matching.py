@@ -47,6 +47,14 @@ def _norm(text: str | None) -> str:
     return " ".join(_words(text or ""))
 
 
+def _mpn(text: str | None) -> str:
+    """A part number is an identifier: only case and whitespace are formatting.
+
+    Hyphens, dots and slashes are significant (`AA-AA` and `AA` are different parts).
+    """
+    return re.sub(r"\s+", "", (text or "").casefold())
+
+
 def _conflict(a: tuple[Attribute, ...], b: tuple[Attribute, ...]) -> str | None:
     mine = {x.name.lower(): x for x in a}
     for other in b:
@@ -82,7 +90,7 @@ def match(wanted: Wanted, offer: Offer) -> MatchResult:
     # 2. Part number: only together with the brand, since part numbers repeat across makers.
     brand = bool(wanted.brand) and _norm(wanted.brand) == _norm(offer.identity.brand)
     gtin_clash = any("EAN er forskelligt" in n or "flere EAN" in n for n in notes)
-    if wanted.mpn and ids.mpn and _norm(wanted.mpn) == _norm(ids.mpn) and brand and not gtin_clash:
+    if _mpn(wanted.mpn) and _mpn(wanted.mpn) == _mpn(ids.mpn) and brand and not gtin_clash:
         return _exact_or_substitute(notes, condition_differs)
 
     # 3. Words: at most a candidate.

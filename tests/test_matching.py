@@ -103,3 +103,17 @@ def test_a_conflicting_attribute_is_no_match():
 
 def test_unrelated_words_are_no_match():
     assert match(Wanted("kaffemaskine"), offer()).kind is MatchKind.NONE
+
+
+@pytest.mark.parametrize(
+    ("wanted", "have"),
+    [("AA-AA", "AA"), ("AA", "AA-AA"), ("VX-100", "VX100"), ("VX.100", "VX-100"), ("A/B", "AB")],
+)
+def test_distinct_part_numbers_are_never_exact(wanted, have):
+    result = match(Wanted("x", mpn=wanted, brand="Voltix"), offer(mpn=have))
+    assert result.kind is not MatchKind.EXACT
+
+
+def test_part_number_ignores_only_case_and_whitespace():
+    o = offer(mpn=" vx 100 ")
+    assert match(Wanted("x", mpn="VX100", brand="Voltix"), o).kind is MatchKind.EXACT
