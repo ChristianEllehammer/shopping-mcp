@@ -1,3 +1,3 @@
-# 0018: Guessed products stay in basket totals
+# 0018: Gættede varer bliver i kurvens totaler
 
-Keep `products_total`, `total` and `minimum_met` as on `main`, including suggested guesses in the totals for budgeting. A note names guessed items so the model can ask the human to confirm them.
+Behold `products_total`, `total` og `minimum_met` som på `main`, så foreslåede gæt tæller med i totalerne til budgettering. En note nævner de gættede varer, så modellen kan bede mennesket om at bekræfte dem.

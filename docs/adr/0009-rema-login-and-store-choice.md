@@ -1,19 +1,19 @@
-# 0009: REMA 1000's login is a cookie session, and the store choice stays local
+# 0009: REMA 1000s login er en cookie-session, og butiksvalget bliver lokalt
 
-REMA 1000 has no token API like nemlig.com or BilkaToGo. Its webshop logs in with an OAuth page and keeps the session in cookies. Its Køb & Hent times belong to a store, and REMA's own store choice is part of its cart, which shopping-mcp never touches (ADR 0001, ADR 0007).
+REMA 1000 har intet token-API som nemlig.com eller BilkaToGo. Dens webshop logger ind via en OAuth-side og gemmer sessionen i cookies. Dens Køb & Hent-tider hører til en bestemt butik, og REMAs eget butiksvalg er en del af kurven, som shopping-mcp aldrig rører (ADR 0001, ADR 0007).
 
-## Decision
+## Beslutning
 
-- `shopping-mcp login rema1000` runs REMA's own login once: the login page, one POST with email and password, the redirects. The redirects are followed by hand, to REMA's hosts only. A queue or a bot check stops the login: never worked around.
-- Only the site's session cookies are saved (`access_token`, `refresh_token`, `api_session` and the load balancer's `AWSALB` pair), with `access_exp`. Never the password (ADR 0003).
-- The access token lives about an hour. It is renewed with the cookies, through the site's own refresh call. That call is never retried: a retry could burn a refresh token that was just rotated. When REMA refuses it, the human logs in again. REMA answers 500, not 401, for a session that is over, so a 500 alone does not say which it is: the first one asks the human to try again, and a second one in a row for the same refresh token counts as a refusal. REMA rotates the refresh token on every renewal, and several shopping-mcp processes (Claude Desktop, Claude Code, a test run) share the saved session. So before renewing, a process takes the saved session when another one already renewed it, instead of spending a refresh token that is no longer valid. Two processes that renew in the same second can still collide; a lock across processes is more than that rare case is worth.
-- The login runs on its own HTTP client. Its cookies never ride along with a search or an API call, which take the Bearer token only.
-- After the login, the human picks one or more stores, in order, on their own terminal. Store ids only are saved with the session, on the machine; `SHOPPING_REMA1000_STORE_ID` overrides them. Nothing is set at REMA.
-- The first chosen store with Køb & Hent gives `pickup_store` and the times. The store list is read again after an hour, so a store that gets Køb & Hent shows up by itself. A store without it can be chosen: search and the list still work.
+- `shopping-mcp login rema1000` kører REMAs eget login én gang: loginsiden, ét POST med e-mail og kodeord og derefter viderestillingerne. Viderestillingerne følges manuelt og kun til REMAs egne værter. En kø eller et bot-tjek stopper loginet: det omgås aldrig.
+- Kun sidens sessionscookies gemmes (`access_token`, `refresh_token`, `api_session` og load balancerens `AWSALB`-par) sammen med `access_exp`. Aldrig kodeordet (ADR 0003).
+- Access-tokenet lever omkring en time. Det fornyes med cookies via sidens eget refresh-kald. Det kald gentages aldrig ved fejl: et genforsøg kan brænde et `refresh_token` af, der netop er roteret. Når REMA afviser det, logger mennesket ind igen. REMA svarer 500, ikke 401, når en session er slut, så en 500 alene siger ikke, hvad der skete: den første beder mennesket prøve igen, og den anden i træk for samme `refresh_token` tæller som en afvisning. REMA roterer `refresh_token` ved hver fornyelse, og flere shopping-mcp-processer (Claude Desktop, Claude Code, en testkørsel) deler den gemte session. Derfor indlæser en proces den gemte session før fornyelse, hvis en anden allerede har fornyet den, i stedet for at bruge et `refresh_token`, der ikke længere er gyldigt. To processer, der fornyer i samme sekund, kan stadig støde sammen; en lås på tværs af processer er ikke besværet værd for så sjældent et tilfælde.
+- Loginet kører på sin egen HTTP-klient. Dets cookies følger aldrig med i en søgning eller et API-kald, som kun bruger Bearer-tokenet.
+- Efter login vælger mennesket en eller flere butikker i rækkefølge i sin egen terminal. Kun butiks-id'erne gemmes lokalt sammen med sessionen; `SHOPPING_REMA1000_STORE_ID` tilsidesætter dem. Intet ændres hos REMA.
+- Den første valgte butik med Køb & Hent giver `pickup_store` og afhentningstiderne. Butikslisten læses igen efter en time, så en butik, der får Køb & Hent, dukker op af sig selv. En butik uden Køb & Hent kan godt vælges: søgning og indkøbslisten virker stadig.
 
-## Why
+## Hvorfor
 
-- The cookies are what REMA's own webshop keeps. Anything else would need a client REMA does not expect.
-- A local store choice keeps the human's REMA account as it is, and keeps shopping-mcp away from REMA's cart and its store, time and payment.
+- Cookies er det, REMAs egen webshop gemmer. Alt andet ville kræve en klient, som REMA ikke forventer.
+- Et lokalt butiksvalg lader menneskets REMA-konto være i fred og holder shopping-mcp væk fra REMAs kurv og dens valg af butik, tid og betaling.
 
-Facts from the Go port [McAndersDK/handle-mcp-go](https://github.com/McAndersDK/handle-mcp-go) (MIT), verified live 2026-11-07.
+Fakta fra Go-porten [McAndersDK/handle-mcp-go](https://github.com/McAndersDK/handle-mcp-go) (MIT), bekræftet live 2026-11-07.

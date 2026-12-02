@@ -1,5 +1,7 @@
 # 0005: Anonymous usage counts, no id
 
+> *Bemærk: Denne ADR er afløst (superseded) og bevares på engelsk som historisk dokumentation.*
+
 > **Superseded in this fork by [ADR 0019](0019-no-telemetry.md).** The upstream project (handle-mcp) counts usage in Umami; shopping-mcp removed all of it. Kept here as history.
 
 > The default and the notice are now in [ADR 0014](0014-usage-counts-ask-first.md): counting is off until the human says yes. What is counted, and why, stays as written here.

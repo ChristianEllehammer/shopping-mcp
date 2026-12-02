@@ -1,34 +1,34 @@
-# 0006: Pickup is a delivery mode
+# 0006: Afhentning er en leveringsform
 
-A BilkaToGo cart can be set to pickup in a Bilka store. shopping-mcp reads pickup carts and their pickup times. It never chooses a store, a time or a mode.
+En BilkaToGo-kurv kan være sat til afhentning i en Bilka-butik. shopping-mcp læser afhentningskurve og deres afhentningstider. Den vælger aldrig en butik, en tid eller en leveringsform.
 
-## Modes
+## Leveringsformer
 
-`delivery_mode` is `"home"`, `"pickup"` or `null` on `get_cart`, both parts of `get_delivery_info` and each store in `compare_basket`. `pickup_store` is the store's name for pickup, else `null`. nemlig is always `"home"`.
+`delivery_mode` er `"home"`, `"pickup"` eller `null` i `get_cart`, i begge dele af `get_delivery_info` og på hver butik i `compare_basket`. `pickup_store` er butikkens navn ved afhentning, ellers `null`. nemlig er altid `"home"`.
 
-BilkaToGo decides from the cart's `deliveryAddress`, in one place (`_mode()` in `stores/bilkatogo/__init__.py`). It fails closed:
+BilkaToGo afgør det ud fra kurvens `deliveryAddress` ét sted (`_mode()` i `stores/bilkatogo/__init__.py`). Den fejler sikkert (fail closed):
 
-- **home:** `dawa_uid` or `recipient_name` is set.
-- **pickup:** no home marker, a `sid`, and `name` starts with `Bilka`.
-- **unknown (`null`):** anything else. The answer says `BilkaToGo viser ikke, om kurven er sat til hjemlevering eller afhentning. Vælg det på bilkatogo.dk.` and `list_delivery_slots` refuses.
+- **home:** `dawa_uid` eller `recipient_name` er sat.
+- **pickup:** ingen markør for hjemlevering, et `sid`, og `name` starter med `Bilka`.
+- **ukendt (`null`):** alt andet. Svaret siger `BilkaToGo viser ikke, om kurven er sat til hjemlevering eller afhentning. Vælg det på bilkatogo.dk.`, og `list_delivery_slots` afviser kaldet.
 
-On a home cart `name` is the customer's name. So `name` is read only when nothing says home, and only a name that starts with `Bilka` becomes `pickup_store`.
+På en hjemleveringskurv er `name` kundens navn. Derfor læses `name` kun, når intet tyder på hjemlevering, og kun et navn, der starter med `Bilka`, bliver til `pickup_store`.
 
-## Answers
+## Svar
 
-- A pickup cart has no warning. `home_delivery` stays `false`.
-- The pickup fee is the cart's `delivery_price`. `0` is a known fee (`"0.00"`), not a missing one.
-- `list_delivery_slots` lists pickup times with `kind: "Afhentning"`.
-- `compare_basket` adds `Afhentning i <butik>: du henter selv varerne.` The trip to the store is not priced.
+- En afhentningskurv har ingen advarsel. `home_delivery` forbliver `false`.
+- Afhentningsgebyret er kurvens `delivery_price`. `0` er et kendt gebyr (`"0.00"`), ikke et manglende.
+- `list_delivery_slots` viser afhentningstider med `kind: "Afhentning"`.
+- `compare_basket` tilføjer `Afhentning i <butik>: du henter selv varerne.` Turen til butikken prissættes ikke.
 
-## Rule 1 still holds
+## Regel 1 gælder stadig
 
-Choosing a pickup store, a pickup time or the mode counts as changing the address (ADR 0001). No code does it. The human chooses on bilkatogo.dk.
+At vælge afhentningsbutik, afhentningstid eller leveringsform tæller som at ændre adressen (ADR 0001). Ingen kode gør det. Mennesket vælger på bilkatogo.dk.
 
-## Why
+## Hvorfor
 
-Many families pick up at Bilka. Before, a pickup cart only got "Vælg hjemlevering", which is wrong advice for them. Idea and facts from the Go port [McAndersDK/handle-mcp-go](https://github.com/McAndersDK/handle-mcp-go) (MIT).
+Mange familier henter selv varerne i Bilka. Tidligere fik en afhentningskurv kun beskeden "Vælg hjemlevering", hvilket er et forkert råd til dem. Idé og fakta fra Go-porten [McAndersDK/handle-mcp-go](https://github.com/McAndersDK/handle-mcp-go) (MIT).
 
-## Not proven live
+## Ikke bekræftet live
 
-The pickup cart shape is a real capture (`cart_logged_in.json`). The pickup slot list is assumed to have the same shape as the home one: the one live capture we know of had no pickup intervals.
+Formatet på afhentningskurven er fra en rigtig optagelse (`cart_logged_in.json`). Listen over afhentningstider antages at have samme format som for hjemlevering: den ene live-optagelse, vi kender til, havde ingen afhentningsintervaller.

@@ -1,17 +1,17 @@
-# 0008: Install the latest release
+# 0008: Installér den seneste udgivelse
 
-The install commands in README and docs say `uvx shopping-mcp@latest`, not a fixed version.
+Installationskommandoerne i README og dokumentationen bruger `uvx shopping-mcp@latest`, ikke en fastlåst version.
 
-## Why
+## Hvorfor
 
-- With a pin, every user stays on the version they installed. Store fixes (a changed API, a new queue page) never reach them unless they edit their config by hand.
-- uvx checks PyPI at each start with `@latest` and runs the newest release.
-- A push to `main` still never reaches anyone. Only a tag on `main` makes a release, and the `pypi` environment needs the maintainer's approval before PyPI gets it (Trusted Publishing, no upload token).
+- Med en fastlåst version bliver hver bruger hængende på den version, de installerede. Rettelser til butikkerne (et ændret API, en ny køside) når dem aldrig, medmindre de selv redigerer deres konfiguration.
+- Med `@latest` tjekker uvx PyPI ved hver opstart og kører den nyeste udgivelse.
+- Et push til `main` rammer stadig ingen. Kun et tag på `main` laver en udgivelse, og `pypi`-miljøet kræver vedligeholderens godkendelse, før PyPI får den (Trusted Publishing, ingen upload-token).
 
-## Cost
+## Omkostning
 
-- A bad release reaches everyone at their next start. The fix is a new patch release, which reaches them the same way.
-- A stolen maintainer GitHub account could push a tag and approve the deploy. A pin would not save users who update anyway; 2FA on GitHub and PyPI is the guard. There is no PyPI upload token to steal.
-- Users who want to choose when to update pin a version themselves, e.g. `shopping-mcp@1.5.2`. `docs/security.md` says how.
+- En fejlbehæftet udgivelse rammer alle ved deres næste opstart. Løsningen er en ny patch-udgivelse, som når dem på samme måde.
+- En stjålet GitHub-konto hos en vedligeholder kunne pushe et tag og godkende udrulningen. En fastlåst version ville ikke redde brugere, der alligevel opdaterer; 2FA på GitHub og PyPI er værnet. Der findes ingen PyPI upload-token at stjæle.
+- Brugere, der selv vil vælge, hvornår de opdaterer, låser selv en version fast, fx `shopping-mcp@1.5.2`. `docs/security.md` beskriver hvordan.
 
-`tests/test_registry.py` fails if an install command in README or `docs/` uses anything but `@latest`.
+`tests/test_registry.py` fejler, hvis en installationskommando i README eller `docs/` bruger andet end `@latest`.

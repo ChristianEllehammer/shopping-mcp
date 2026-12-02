@@ -1,16 +1,16 @@
-# 0010: Nutrition values are the label's numbers as strings, not money
+# 0010: Næringsværdier er varedeklarationens tal som strenge, ikke penge
 
-`get_nutrition` returns what the store's "Næringsindhold" table says per 100 g or 100 ml. The stores write `"0,13 g"`, `"1.017 kJ"`, `"329 kJ / 78 Kcal"` and `"<0,5 g"`.
+`get_nutrition` returnerer det, der står i butikkens tabel "Næringsindhold" pr. 100 g eller 100 ml. Butikkerne skriver `"0,13 g"`, `"1.017 kJ"`, `"329 kJ / 78 Kcal"` og `"<0,5 g"`.
 
-## Decision
+## Beslutning
 
-- Every value is a string with a dot decimal and as many decimals as the label: `"0.13"`, `"1017"`, `"4.0"`. It is not a Decimal, so `privacy.jsonable()` does not round it to two decimals like money (ADR 0002). Salt `"0.125"` stays `"0.125"`.
-- "Less than" stays in the value: `"<0.5"`. Dropping the `<` would make a guess look like a fact.
-- `per` is `"100 g"` or `"100 ml"` from the label's header, or `null` when the store does not say. Values are never converted between the two. REMA 1000's table says "Pr. 100 g/ml": there `per` follows the product's price unit (kg → `"100 g"`, ltr → `"100 ml"`), and is `null` for a product sold per piece.
-- A line the label leaves out is `null`. A product without a label (often fresh meat, fruit and vegetables) has `nutrition: null` and a Danish `reason`.
-- Nutrition is its own tool, not a field in `search_products` or `compare_basket`: nemlig needs one call per product, and the answers stay small.
+- Hver værdi er en streng med punktum som decimalseparator og lige så mange decimaler som på varedeklarationen: `"0.13"`, `"1017"`, `"4.0"`. Det er ikke en `Decimal`, så `privacy.jsonable()` afrunder den ikke til to decimaler som penge (ADR 0002). Salt `"0.125"` forbliver `"0.125"`.
+- "Mindre end" bliver stående i værdien: `"<0.5"`. At fjerne `<` ville få et gæt til at ligne fakta.
+- `per` er `"100 g"` eller `"100 ml"` fra varedeklarationens overskrift, eller `null`, når butikken ikke oplyser det. Værdier omregnes aldrig mellem de to. REMA 1000s tabel siger `"Pr. 100 g/ml"`: dér følger `per` varens prisenhed (kg → `"100 g"`, ltr → `"100 ml"`) og er `null` for en vare solgt pr. stk.
+- En linje, som varedeklarationen udelader, er `null`. En vare uden varedeklaration (ofte frisk kød, frugt og grønt) har `nutrition: null` og en dansk `reason`.
+- Næringsindhold er sit eget værktøj, ikke et felt i `search_products` eller `compare_basket`: nemlig kræver ét kald pr. vare, og svarene holdes små.
 
-## Consequences
+## Konsekvenser
 
-- A model that wants a number parses the string. One with a `<` is an upper bound.
-- `"2.100 g"` with a dot decimal would read as 2100. No store writes that today: BilkaToGo and nemlig's productbff use a comma decimal.
+- En model, der vil have et tal, parser strengen. En værdi med `<` er en øvre grænse.
+- `"2.100 g"` med punktum som decimaltegn ville blive læst som 2100. Ingen butik skriver sådan i dag: BilkaToGo og nemligs `productbff` bruger komma som decimaltegn.

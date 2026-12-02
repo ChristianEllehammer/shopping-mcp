@@ -1,23 +1,23 @@
-# Build your own skill on top
+# Lav din egen skill ovenpå
 
-The server finds and counts. Your skill or agent picks. Taste, favourites, budget and øko rules belong in your skill, never in this server.
+Serveren finder og regner. Din skill eller agent vælger. Smag, favoritter, budget og øko-regler hører til i din skill, aldrig i denne server.
 
-`compare_basket` gives each list line up to 5 `candidates`. The first has `suggested: true`: the server's guess by word rules, nothing more. When the search found an øko product, one candidate is øko.
+`compare_basket` giver hver linje på indkøbslisten op til 5 `candidates`. Den første har `suggested: true`: serverens gæt ud fra ordregler, intet mere. Når søgningen har fundet en økologisk vare, er én af kandidaterne økologisk.
 
-| Field | Meaning |
+| Felt | Betydning |
 |---|---|
-| `id` | Product id. Use it in `set_cart_quantities` |
-| `name`, `brand`, `size`, `category` | As the store shows them, e.g. category `Kolonial > Konserves` |
-| `quantity` | Packs needed for the amount on the list |
-| `line_total` | Cost for that amount, offers included. Compare on this |
-| `price`, `unit_price`, `unit` | Price per pack, and per kg, l or stk |
-| `offer_text` | The store's offer, e.g. `2 for 30` |
-| `name_match` | `full`, `partial` or `none` (a guess: no word on the list matched) |
-| `size_fits` | `false`: the packs give too much or too little. Left out when sizes cannot be compared |
-| `prepared` | Cold cuts, smoked, breaded |
-| `processed` | `frost` or `konserves` |
-| `blend` | A mix, e.g. minced meat with vegetables |
-| `oeko` | Organic |
-| `note` | Why the line is unsure, in Danish |
+| `id` | Varenummer. Brug det i `set_cart_quantities` |
+| `name`, `brand`, `size`, `category` | Som butikken viser dem, fx kategorien `Kolonial > Konserves` |
+| `quantity` | Antal pakker, der skal til for mængden på listen |
+| `line_total` | Pris for den mængde, inkl. tilbud. Sammenlign på dette felt |
+| `price`, `unit_price`, `unit` | Pris pr. pakke samt pr. kg, l eller stk. |
+| `offer_text` | Butikkens tilbud, fx `2 for 30` |
+| `name_match` | `full`, `partial` eller `none` (et gæt: intet ord på listen matchede) |
+| `size_fits` | `false`: pakkerne giver for meget eller for lidt. Udelades, når størrelser ikke kan sammenlignes |
+| `prepared` | Pålæg, røget, paneret |
+| `processed` | `frost` eller `konserves` |
+| `blend` | En blanding, fx hakket kød med grøntsager |
+| `oeko` | Økologisk |
+| `note` | Hvorfor linjen er usikker, på dansk |
 
-Flags that are false and facts that are unknown are left out, to keep the answer small. `sure: false` on a line means: look, or ask the user. When no candidate fits, call `search_products` with other words.
+Flag, der er falske, og oplysninger, der er ukendte, udelades for at holde svaret kort. `sure: false` på en linje betyder: kig efter, eller spørg brugeren. Når ingen kandidat passer, så kald `search_products` med andre søgeord.

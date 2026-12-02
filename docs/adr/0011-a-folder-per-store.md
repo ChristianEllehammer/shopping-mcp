@@ -1,17 +1,17 @@
-# 0011: A folder per store is grouping, not a layer
+# 0011: En mappe pr. butik er gruppering, ikke et lag
 
-Each store had one file plus mixins next to it: `stores/nemlig.py`, `stores/nemlig_offers.py`, `stores/nemlig_recipes.py` and so on. With three stores that was 17 files in one flat folder, and every new topic adds one file per store.
+Hver butik havde én fil plus mixins ved siden af: `stores/nemlig.py`, `stores/nemlig_offers.py`, `stores/nemlig_recipes.py` og så videre. Med tre butikker blev det til 17 filer i én flad mappe, og hvert nyt emne tilføjer én fil pr. butik.
 
-## Decision
+## Beslutning
 
-- Each store is a package: `stores/<store>/__init__.py` holds the store's class (login, calls, parsing), and `stores/<store>/<topic>.py` holds its mixins (`offers.py`, `recipes.py`, `nutrition.py`, ...).
-- `stores/__init__.py` (the Store protocol, StoreError, logins, `STORES`) and `stores/_http.py` (requests, retries, `per_product()`) stay in the root: every store uses them.
-- This is grouping, not a layer. The code, the classes, the mixins and the Store protocol are the same. No base class, no registry, no plugin system.
-- A submodule never takes a builtin's name (`list.py`, `type.py`): inside the package it would shadow the builtin. REMA 1000's list is `shopping_list.py`.
-- The size rule follows the folder: < ~550 lines per file in a store folder, < ~300 in every other file.
+- Hver butik er en pakke: `stores/<store>/__init__.py` indeholder butikkens klasse (login, kald, parsing), og `stores/<store>/<topic>.py` indeholder dens mixins (`offers.py`, `recipes.py`, `nutrition.py`, ...).
+- `stores/__init__.py` (`Store`-protokollen, `StoreError`, logins, `STORES`) og `stores/_http.py` (forespørgsler, genforsøg, `per_product()`) bliver i roden: alle butikker bruger dem.
+- Dette er gruppering, ikke et lag. Koden, klasserne, mixins og `Store`-protokollen er uændrede. Ingen basisklasse, intet register, intet plugin-system.
+- Et undermodul tager aldrig navn efter en indbygget Python-funktion eller -type (`list.py`, `type.py`): inde i pakken ville det skygge for den indbyggede. REMA 1000s indkøbsliste hedder `shopping_list.py`.
+- Størrelsesreglen følger mappen: < ~550 linjer pr. fil i en butiksmappe, < ~300 i alle andre filer.
 
-## Consequences
+## Konsekvenser
 
-- A store's code is in one place, and a new store is one new folder. `ls stores/` shows the stores, not their topics.
-- `from shopping_mcp.stores.nemlig import NemligStore` works as before. Only imports of the mixin modules changed (`stores.nemlig_offers` is `stores.nemlig.offers`).
-- `tests/test_safety.py` scans `src/` recursively, so the forbidden-endpoint check covers every store folder.
+- En butiks kode ligger samlet ét sted, og en ny butik er én ny mappe. `ls stores/` viser butikkerne, ikke deres emner.
+- `from shopping_mcp.stores.nemlig import NemligStore` virker som før. Kun imports af mixin-modulerne ændrede sig (`stores.nemlig_offers` er nu `stores.nemlig.offers`).
+- `tests/test_safety.py` gennemsøger `src/` rekursivt, så tjekket for forbudte endpoints dækker alle butiksmapper.
