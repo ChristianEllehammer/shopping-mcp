@@ -9,7 +9,7 @@ from prompt_toolkit.application import create_app_session
 from prompt_toolkit.input import create_pipe_input
 from prompt_toolkit.output import DummyOutput
 
-from handle_mcp import question, tui
+from shopping_mcp import tui
 
 DOWN, UP, ENTER, CTRL_C = "\x1b[B", "\x1b[A", "\r", "\x03"
 
@@ -80,26 +80,19 @@ def test_a_password_is_never_shown_and_never_its_real_length(keys, capsys):
 
 def test_the_banner_and_a_frame_go_to_stderr_only(capsys):
     tui.banner("nemlig")
-    tui.frame(question.TITLE, question.body(), dim=tuple(n for n, _ in question.FACTS))
+    tui.frame("Titel", "Linje et\nLinje to", dim=("Linje",))
     tui.working("Logger ind hos [nemlig]…")
     tui.done("Logget ind.")
     tui.failed("Login blev ikke gemt.")
     out = capsys.readouterr()
     assert out.out == ""  # stdout belongs to JSON-RPC
     for words in (
-        "HandleMCP",
+        "ShoppingMCP",
         "nemlig",
-        question.TITLE,
-        "Slå fra",
+        "Titel",
+        "Linje to",
         "✔ Logget ind.",
         "✘ Login",
         "[nemlig]…",
     ):
         assert words in out.err
-    for line in question.body().splitlines():  # every word of the question is in the frame
-        assert line in out.err
-
-
-def test_the_body_is_the_question_without_its_title_and_indent():
-    plain = [line.strip() for line in question.QUESTION.splitlines()[3:]]
-    assert [line.strip() for line in question.body().splitlines()] == plain

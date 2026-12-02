@@ -8,13 +8,13 @@ from pathlib import Path
 import httpx
 import pytest
 
-from handle_mcp import app, compare, server
-from handle_mcp import stores as registry
-from handle_mcp.stores import StoreError, _http
-from handle_mcp.stores.nemlig import NemligStore
-from handle_mcp.stores.nemlig import delivery as nemlig_delivery
-from handle_mcp.stores.nemlig import offers as nemlig_offers
-from handle_mcp.stores.nemlig.offers import category_offer, offer_product
+from shopping_mcp import app, compare, server
+from shopping_mcp import stores as registry
+from shopping_mcp.stores import StoreError, _http
+from shopping_mcp.stores.nemlig import NemligStore
+from shopping_mcp.stores.nemlig import delivery as nemlig_delivery
+from shopping_mcp.stores.nemlig import offers as nemlig_offers
+from shopping_mcp.stores.nemlig.offers import category_offer, offer_product
 
 FIXTURES = Path(__file__).parent / "fixtures" / "nemlig"
 
@@ -138,8 +138,8 @@ class FakeNemlig:
 
 @pytest.fixture
 def fake(monkeypatch):
-    monkeypatch.setenv("HANDLE_NEMLIG_EMAIL", "kunde@example.com")
-    monkeypatch.setenv("HANDLE_NEMLIG_PASSWORD", "hemmeligt")
+    monkeypatch.setenv("SHOPPING_NEMLIG_EMAIL", "kunde@example.com")
+    monkeypatch.setenv("SHOPPING_NEMLIG_PASSWORD", "hemmeligt")
     monkeypatch.setattr(_http.asyncio, "sleep", _no_sleep)
     return FakeNemlig()
 
@@ -203,8 +203,8 @@ async def test_a_client_that_follows_redirects_still_sends_nothing_on(fake, capl
 @pytest.fixture
 def saved(monkeypatch, memory_keychain):
     """No env vars: the login comes from the keychain."""
-    monkeypatch.delenv("HANDLE_NEMLIG_EMAIL")
-    monkeypatch.delenv("HANDLE_NEMLIG_PASSWORD")
+    monkeypatch.delenv("SHOPPING_NEMLIG_EMAIL")
+    monkeypatch.delenv("SHOPPING_NEMLIG_PASSWORD")
     return memory_keychain
 
 
@@ -221,7 +221,7 @@ async def test_saved_session_logs_in_without_a_password(store, fake, saved):
 async def test_dead_session_says_log_in_again(store, fake, saved):
     """A dead cookie gives an anonymous basket, not a 401: never shop anonymously."""
     registry.keychain_set("nemlig", "kunde@example.com", {".ASPXAUTH": "old"})
-    with pytest.raises(StoreError, match="udløbet. Kør i en terminal: handle-mcp login nemlig"):
+    with pytest.raises(StoreError, match="udløbet. Kør i en terminal: shopping-mcp login nemlig"):
         await store.get_cart()
     assert "/webapi/login" not in fake.paths()
 
@@ -264,7 +264,7 @@ async def test_logs_in_only_once(store, fake):
 
 
 async def test_wrong_password_is_a_clear_error(store, fake, monkeypatch):
-    monkeypatch.setenv("HANDLE_NEMLIG_PASSWORD", "forkert")
+    monkeypatch.setenv("SHOPPING_NEMLIG_PASSWORD", "forkert")
     with pytest.raises(StoreError, match="Tjek email og kodeord"):
         await store.get_cart()
 
@@ -354,9 +354,9 @@ async def test_terms_estimate_bags_for_an_empty_cart(store, fake, monkeypatch):
     assert (await store.terms()).other_fees == {}
     fake.basket = {**fake.basket, "Lines": [], "TotalBagsPrice": 0}
     assert (await store.terms()).other_fees == {"poser (anslået)": Decimal("17.85")}
-    monkeypatch.setenv("HANDLE_NEMLIG_BAG_FEE", "12,50")
+    monkeypatch.setenv("SHOPPING_NEMLIG_BAG_FEE", "12,50")
     assert (await store.terms()).other_fees == {"poser (anslået)": Decimal("12.50")}
-    monkeypatch.setenv("HANDLE_NEMLIG_BAG_FEE", "ikke et tal")
+    monkeypatch.setenv("SHOPPING_NEMLIG_BAG_FEE", "ikke et tal")
     assert (await store.terms()).other_fees == {"poser (anslået)": Decimal("17.85")}
 
 
@@ -614,7 +614,7 @@ def test_plain_discount_says_the_before_price(store):
 
 
 def test_multi_buy_text_is_priced_by_compare(store):
-    from handle_mcp.compare import best_match
+    from shopping_mcp.compare import best_match
 
     campaign = {"Type": "ProductCampaignMixOffer", "MinQuantity": 4, "TotalPrice": 50.0}
     hit = {"Id": 6, "Name": "Hakkede tomater", "Price": 13.95, "Description": "400 g"}
@@ -861,8 +861,8 @@ async def test_sorted_search_finds_the_cheapest_far_down(store, fake):
 
 @pytest.fixture
 def no_login(monkeypatch, tmp_path):
-    monkeypatch.delenv("HANDLE_NEMLIG_EMAIL")
-    monkeypatch.delenv("HANDLE_NEMLIG_PASSWORD")
+    monkeypatch.delenv("SHOPPING_NEMLIG_EMAIL")
+    monkeypatch.delenv("SHOPPING_NEMLIG_PASSWORD")
     monkeypatch.setattr(registry, "CONFIG_DIR", tmp_path)
 
 
@@ -901,8 +901,8 @@ async def test_settings_from_anonymous_offers_are_refetched_after_login(
 ):
     await store.offers(5)
     assert "/webapi/basket/GetBasket" not in fake.paths()
-    monkeypatch.setenv("HANDLE_NEMLIG_EMAIL", "kunde@example.com")
-    monkeypatch.setenv("HANDLE_NEMLIG_PASSWORD", "hemmeligt")
+    monkeypatch.setenv("SHOPPING_NEMLIG_EMAIL", "kunde@example.com")
+    monkeypatch.setenv("SHOPPING_NEMLIG_PASSWORD", "hemmeligt")
     await store.offers(5)
     assert "/webapi/basket/GetBasket" in fake.paths()  # the household's zone and time now
 

@@ -5,9 +5,9 @@ from decimal import Decimal
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from handle_mcp import server
-from handle_mcp.models import RecipeDetails, RecipeItem, RecipeProduct
-from handle_mcp.recipe_cart import PlanError, plan
+from shopping_mcp import server
+from shopping_mcp.models import RecipeDetails, RecipeItem, RecipeProduct
+from shopping_mcp.recipe_cart import PlanError, plan
 from tests.conftest import FakeStore
 
 
@@ -125,7 +125,9 @@ async def test_tool_is_a_write_that_is_not_idempotent():
     tool = next(t for t in await server.mcp.list_tools() if t.name == "add_recipe_to_cart")
     assert tool.annotations.read_only_hint is False
     assert tool.annotations.idempotent_hint is False
-    assert "ASK THE HUMAN FIRST" in tool.description and "twice adds twice" in tool.description
+    assert (
+        "SPØRG BRUGEREN FØRST" in tool.description and "to kald lægger to gange" in tool.description
+    )
 
 
 async def test_tool_clamps_persons(monkeypatch):
@@ -143,7 +145,7 @@ async def test_tool_clamps_persons(monkeypatch):
 
 
 async def test_tool_reports_a_refused_line(kebab_store, monkeypatch):
-    from handle_mcp.models import QuantityResult
+    from shopping_mcp.models import QuantityResult
 
     async def set_quantities(self, items):
         return [

@@ -1,9 +1,9 @@
-"""The one live WRITE test: REMA 1000's shopping list "handle-mcp" (docs/adr/0007).
+"""The one live WRITE test: REMA 1000's shopping list "shopping-mcp" (docs/adr/0007).
 
-Run on a machine with `handle-mcp login rema1000`:
-    HANDLE_LIVE=1 HANDLE_LIVE_WRITE=1 uv run pytest -m live -s tests/test_live_rema_list.py
+Run on a machine with `shopping-mcp login rema1000`:
+    SHOPPING_LIVE=1 SHOPPING_LIVE_WRITE=1 uv run pytest -m live -s tests/test_live_rema_list.py
 It adds one product to the list, reads it back, and sets it back to what it was. Only the list
-"handle-mcp" is touched: never an order, a time, a payment or another list. Look at the list in
+"shopping-mcp" is touched: never an order, a time, a payment or another list. Look at the list in
 REMA's app afterwards.
 """
 
@@ -11,14 +11,14 @@ import os
 
 import pytest
 
-from handle_mcp.stores.rema1000 import Rema1000Store
-from handle_mcp.stores.rema1000.shopping_list import LIST
+from shopping_mcp.stores.rema1000 import Rema1000Store
+from shopping_mcp.stores.rema1000.shopping_list import LIST
 
 pytestmark = [
     pytest.mark.live,
     pytest.mark.skipif(
-        os.environ.get("HANDLE_LIVE") != "1" or os.environ.get("HANDLE_LIVE_WRITE") != "1",
-        reason="set HANDLE_LIVE=1 and HANDLE_LIVE_WRITE=1",
+        os.environ.get("SHOPPING_LIVE") != "1" or os.environ.get("SHOPPING_LIVE_WRITE") != "1",
+        reason="set SHOPPING_LIVE=1 and SHOPPING_LIVE_WRITE=1",
     ),
 ]
 

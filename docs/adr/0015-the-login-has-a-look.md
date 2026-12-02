@@ -1,6 +1,6 @@
 # 0015: The login has a look
 
-`handle-mcp login <store>` on a real terminal shows a logo, a title bar, framed questions and a choice made with the arrow keys. The look lives in `tui.py`. The words, the checks and the answers stay in `cli.py` and `question.py`.
+`shopping-mcp login <store>` on a real terminal shows a logo, a title bar, framed questions and a choice made with the arrow keys. The look lives in `tui.py`. The words, the checks and the answers stay in `cli.py` and `question.py`.
 
 It adds two dependencies: `rich` for the frames and colors, `prompt-toolkit` for the questions.
 
@@ -15,12 +15,12 @@ The rules it keeps:
 
 ## Why
 
-The login is the first thing a new user sees, and the only place handle-mcp talks to a human directly. It asks for a password and for a yes or no to counting. A screen that looks cared for is easier to trust and easier to read: one question at a time, each in its own frame.
+The login is the first thing a new user sees, and the only place shopping-mcp talks to a human directly. It asks for a password and for a yes or no to counting. A screen that looks cared for is easier to trust and easier to read: one question at a time, each in its own frame.
 
 Two well-known libraries are less code to own than escape codes and key handling written by hand, on three operating systems.
 
 ## Consequences
 
-- Everyone who installs handle-mcp gets `rich` and `prompt-toolkit` and what they need, also those who only run the server. Dependabot watches them like the rest.
+- Everyone who installs shopping-mcp gets `rich` and `prompt-toolkit` and what they need, also those who only run the server. Dependabot watches them like the rest.
 - The logo is drawn with half blocks in exact colors. A terminal without them still gets the frames; a narrow one (under 80 columns) gets no logo.
 - `tests/test_tui.py` types into the real questions through a pipe. How it looks in a given terminal is checked by eye.

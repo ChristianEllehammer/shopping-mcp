@@ -14,7 +14,7 @@ STORES = ["nemlig", "BilkaToGo", "REMA 1000"]
 def _rows(path: str) -> list[list[str]]:
     """The cells of each row in the first table under the "Tools" heading."""
     text = (ROOT / path).read_text(encoding="utf-8")
-    table = re.search(r"^##? Tools\n\n((?:\|.*\n)+)", text, re.MULTILINE).group(1)
+    table = re.search(r"^##? (?:Tools|Værktøjer)\n\n((?:\|.*\n)+)", text, re.MULTILINE).group(1)
     rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in table.splitlines()]
     return rows[2:]  # after the header and the |---| line
 

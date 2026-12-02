@@ -1,4 +1,4 @@
-"""REMA 1000's cart is the shopping list "handle-mcp" (docs/adr/0007), against a fake API."""
+"""REMA 1000's cart is the shopping list "shopping-mcp" (docs/adr/0007), against a fake API."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -7,10 +7,9 @@ from decimal import Decimal
 import httpx
 import pytest
 
-from handle_mcp import stores as registry
-from handle_mcp import telemetry
-from handle_mcp.stores.rema1000 import Rema1000Store
-from handle_mcp.stores.rema1000 import shopping_list as rema1000_list
+from shopping_mcp import stores as registry
+from shopping_mcp.stores.rema1000 import Rema1000Store
+from shopping_mcp.stores.rema1000 import shopping_list as rema1000_list
 from tests.test_rema1000_login import STORES, jwt
 
 NOW = datetime(2026, 11, 10, 9, tzinfo=UTC)
@@ -96,7 +95,7 @@ class FakeLists:
         return httpx.Response(201, json={})
 
     def create(self, body: dict) -> None:
-        assert body == {"name": "handle-mcp", "primary": False, "items": []}
+        assert body == {"name": "shopping-mcp", "primary": False, "items": []}
         self.next += 1
         self.lists[self.next] = {
             "id": self.next,
@@ -110,7 +109,7 @@ class FakeLists:
         lst["items"].append(self.line(self.next, pid, n))
 
     def mine(self) -> dict:
-        return next(lst for lst in self.lists.values() if lst["name"] == "handle-mcp")
+        return next(lst for lst in self.lists.values() if lst["name"] == "shopping-mcp")
 
 
 @pytest.fixture
@@ -146,7 +145,7 @@ async def test_first_write_creates_the_list_never_primary(store, api):
 
 
 async def test_a_primary_list_is_said_once_in_the_cart_not_on_every_line(store, api):
-    api.lists[10] = {"id": 10, "name": "handle-mcp", "primary": True, "items": []}
+    api.lists[10] = {"id": 10, "name": "shopping-mcp", "primary": True, "items": []}
     results = await store.set_quantities({"20302": 1, "100": 2})
     assert all(r.ok and r.message is None for r in results)
     warnings = (await store.get_cart()).warnings
@@ -170,7 +169,7 @@ async def test_absolute_quantities_and_zero_removes(store, api):
     assert [i["amount"] for i in api.mine()["items"]] == [5]
     results = await store.set_quantities({"20302": 0})
     assert results[0].ok and api.mine()["items"] == []
-    assert len([lst for lst in api.lists.values() if lst["name"] == "handle-mcp"]) == 1
+    assert len([lst for lst in api.lists.values() if lst["name"] == "shopping-mcp"]) == 1
 
 
 async def test_removing_from_no_list_writes_nothing(store, api):
@@ -213,11 +212,11 @@ async def test_two_lines_sum_and_the_next_write_makes_one(store, api):
 async def test_two_lists_use_the_lowest_id_and_warn_by_count(store, api):
     api.lists[9] = {
         "id": 9,
-        "name": "handle-mcp",
+        "name": "shopping-mcp",
         "primary": False,
         "items": [api.line(90, "100", 1)],
     }
-    api.lists[10] = {"id": 10, "name": "handle-mcp", "primary": False, "items": []}
+    api.lists[10] = {"id": 10, "name": "shopping-mcp", "primary": False, "items": []}
     cart = await store.get_cart()
     assert [li.product_id for li in cart.lines] == ["100"]  # 9, not 10: ids compared as numbers
     assert any("1 liste(r) mere" in w for w in cart.warnings)
@@ -230,7 +229,7 @@ async def test_lost_answer_is_read_before_a_second_post(store, api):
     api.lost = ["lost", "lost"]  # the list POST and the line POST both landed, answers lost
     results = await store.set_quantities({"20302": 2})
     assert results[0].ok
-    assert len([lst for lst in api.lists.values() if lst["name"] == "handle-mcp"]) == 1
+    assert len([lst for lst in api.lists.values() if lst["name"] == "shopping-mcp"]) == 1
     assert len(api.mine()["items"]) == 1
 
 
@@ -264,7 +263,7 @@ async def test_items_null_and_odd_last_page(store, api):
 
     store._client = httpx.AsyncClient(transport=httpx.MockTransport(odd))
     await store.set_quantities({"20302": 0})
-    api.lists[1001] = {"id": 1001, "name": "handle-mcp", "primary": False, "items": []}
+    api.lists[1001] = {"id": 1001, "name": "shopping-mcp", "primary": False, "items": []}
     cart = await store.get_cart()
     assert cart.lines == []
 
@@ -272,7 +271,7 @@ async def test_items_null_and_odd_last_page(store, api):
 async def test_lagging_read_after_create(store, api):
     api.lost, api.lag = ["lost"], 1  # the new list shows on the second read
     await store.set_quantities({"20302": 1})
-    assert len([lst for lst in api.lists.values() if lst["name"] == "handle-mcp"]) == 1
+    assert len([lst for lst in api.lists.values() if lst["name"] == "shopping-mcp"]) == 1
 
 
 async def test_unknown_product_is_refused_and_the_rest_goes_in(store, api):
@@ -309,16 +308,3 @@ async def test_store_without_click_and_collect_still_has_the_list(store, api):
     await store.set_quantities({"20302": 1})
     cart = await store.get_cart()
     assert cart.pickup_store is None and cart.lines
-
-
-async def test_list_is_counted_as_list_filled(monkeypatch):
-    sent = []
-    monkeypatch.setattr(telemetry, "_send", lambda event, data, wait=False: sent.append(event))
-    monkeypatch.setattr(telemetry, "_pending", {"rema1000": (_Timer(), {"store": "rema1000"})})
-    telemetry._flush("rema1000")
-    assert sent == ["list_filled"]
-
-
-class _Timer:
-    def cancel(self) -> None:
-        pass

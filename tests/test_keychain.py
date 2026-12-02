@@ -9,9 +9,9 @@ import threading
 import keyring
 import pytest
 
-from handle_mcp import cli
-from handle_mcp import stores as registry
-from handle_mcp.stores import _keychain
+from shopping_mcp import cli
+from shopping_mcp import stores as registry
+from shopping_mcp.stores import _keychain
 from tests.conftest import WINDOWS_LIMIT, CredWriteError
 
 # A REMA 1000 session with the lengths measured in a real one (2026-11-12): 2503 characters as
@@ -63,7 +63,7 @@ def test_a_missing_piece_gives_a_clear_error(memory_keychain):
     registry.keychain_set("fake", "a@example.com", LONG)
     piece = next(k for k in memory_keychain.secrets if k[1].endswith(".2"))
     del memory_keychain.secrets[piece]
-    with pytest.raises(registry.StoreError, match="handle-mcp login fake"):
+    with pytest.raises(registry.StoreError, match="shopping-mcp login fake"):
         registry.keychain_get("fake")
 
 
@@ -149,7 +149,7 @@ def test_logout_says_so_when_the_keychain_refuses(memory_keychain, monkeypatch, 
     reason="writes in the real Windows Credential Manager: CI only",
 )
 def test_windows_credential_manager_takes_a_long_login():
-    service, secret = "handle-mcp-test", json.dumps({"email": "a@example.com", "session": LONG})
+    service, secret = "shopping-mcp-test", json.dumps({"email": "a@example.com", "session": LONG})
     with pytest.raises(Exception):  # noqa: B017  the bug: one entry is too small
         keyring.set_password(service, "whole", secret)
     try:
@@ -178,7 +178,7 @@ def silent_keychain(memory_keychain, monkeypatch):
 
 
 def test_a_silent_keychain_is_no_login_after_a_while_not_a_hang(silent_keychain, monkeypatch):
-    monkeypatch.delenv("HANDLE_FAKE_EMAIL", raising=False)
+    monkeypatch.delenv("SHOPPING_FAKE_EMAIL", raising=False)
     assert registry.keychain_get("fake") is None  # load_login goes on to the config file
     with pytest.raises(_keychain.NoAnswer):
         registry.keychain_set("fake", "a@example.com", SHORT)

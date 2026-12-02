@@ -18,21 +18,21 @@ from tests.test_tools import ALLOWED
 async def test_server_starts_over_stdio_and_lists_tools(tmp_path):
     params = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "handle_mcp.server"],
-        env={"HANDLE_CONFIG_DIR": str(tmp_path), "HANDLE_TELEMETRY": "0"},  # no logins, no events
+        args=["-m", "shopping_mcp.server"],
+        env={"SHOPPING_CONFIG_DIR": str(tmp_path)},  # no logins
     )
     async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
         await session.initialize()
         tools = await session.list_tools()
     assert sorted(t.name for t in tools.tools) == sorted(ALLOWED)
-    assert len(tools.tools) == 14  # one module copy, one MCPServer: every tool on it
+    assert len(tools.tools) == 17  # one module copy, one MCPServer: every tool on it
 
 
 def test_server_imports_without_system_time_zones():
     """Windows has no system time zone database (#91). PYTHONTZPATH="" hides ours,
     so zoneinfo must find Europe/Copenhagen in the tzdata package."""
     env = {**os.environ, "PYTHONTZPATH": ""}
-    code = "import handle_mcp.server, handle_mcp.compare"
+    code = "import shopping_mcp.server, shopping_mcp.compare"
     result = subprocess.run(
         [sys.executable, "-c", code],
         check=False,
@@ -44,7 +44,13 @@ def test_server_imports_without_system_time_zones():
     assert result.returncode == 0, result.stderr
 
 
-MODULES = ["handle_mcp.app", "handle_mcp.read_tools", "handle_mcp.cart_tools", "handle_mcp.server"]
+MODULES = [
+    "shopping_mcp.app",
+    "shopping_mcp.read_tools",
+    "shopping_mcp.cart_tools",
+    "shopping_mcp.provider_tools",
+    "shopping_mcp.server",
+]
 
 
 @pytest.mark.parametrize("first", MODULES)
@@ -56,7 +62,7 @@ def test_every_tool_module_imports_first_in_a_fresh_interpreter(first, order):
     code = (
         f"import importlib, asyncio; importlib.import_module({first!r}); "
         + "".join(f"importlib.import_module({m!r}); " for m in rest)
-        + "from handle_mcp.app import mcp; assert len(asyncio.run(mcp.list_tools())) == 14"
+        + "from shopping_mcp.app import mcp; assert len(asyncio.run(mcp.list_tools())) == 17"
     )
     result = subprocess.run(
         [sys.executable, "-c", code], check=False, timeout=60, capture_output=True, text=True

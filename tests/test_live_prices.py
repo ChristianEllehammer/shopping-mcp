@@ -1,6 +1,6 @@
 """Read-only: the price in a search answer is the price the cart charges.
 
-Run: HANDLE_LIVE=1 uv run pytest -m live -s tests/test_live_prices.py
+Run: SHOPPING_LIVE=1 uv run pytest -m live -s tests/test_live_prices.py
 It reads the cart as it is and searches for each line. It NEVER changes the cart, so an empty
 cart skips the test. Why: #155, where nemlig's search said 82 kr and the cart charged 99 kr.
 """
@@ -11,10 +11,10 @@ from decimal import Decimal
 
 import pytest
 
-from handle_mcp.models import CartLine, Product
-from handle_mcp.stores import STORES
+from shopping_mcp.models import CartLine, Product
+from shopping_mcp.stores import STORES
 
-live = pytest.mark.skipif(os.environ.get("HANDLE_LIVE") != "1", reason="set HANDLE_LIVE=1")
+live = pytest.mark.skipif(os.environ.get("SHOPPING_LIVE") != "1", reason="set SHOPPING_LIVE=1")
 
 # "2 for 80 kr": the cart price depends on the count, so price x quantity says nothing.
 MULTI_BUY = re.compile(r"\d+\s+(for|stk)\b", re.IGNORECASE)

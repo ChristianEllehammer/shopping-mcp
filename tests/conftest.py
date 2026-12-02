@@ -8,9 +8,9 @@ import pytest
 from keyring.backend import KeyringBackend
 from keyring.errors import PasswordDeleteError
 
-from handle_mcp import app, telemetry
-from handle_mcp import stores as registry
-from handle_mcp.models import (
+from shopping_mcp import app
+from shopping_mcp import stores as registry
+from shopping_mcp.models import (
     Cart,
     CartLine,
     DeliveryInfo,
@@ -32,7 +32,7 @@ def pytest_configure(config):
     """Live tests log in for real. pytest's long tracebacks print every frame's arguments, and a
     failed login call carries the email and password (e.g. Bilka's Gigya form). So live runs get
     short tracebacks and no locals: a failure must never put a login in a log or a paste."""
-    if os.environ.get("HANDLE_LIVE") == "1":
+    if os.environ.get("SHOPPING_LIVE") == "1":
         config.option.tbstyle = "short"
         config.option.showlocals = False
 
@@ -207,13 +207,15 @@ class BrokenStore(FakeStore):
 
 
 @pytest.fixture(autouse=True)
-def no_telemetry(monkeypatch, tmp_path):
-    """Tests never send an event. tests/test_telemetry.py turns it on with a fake sender."""
-    monkeypatch.setenv("HANDLE_TELEMETRY", "0")
-    monkeypatch.setattr(telemetry, "_off", False)
-    monkeypatch.setattr(telemetry, "_sent_today", {})
-    monkeypatch.setattr(telemetry, "_pending", {})
+def isolated_config(monkeypatch, tmp_path):
     monkeypatch.setattr(registry, "CONFIG_DIR", tmp_path / "config")
+
+
+@pytest.fixture(autouse=True)
+def cart_writes_on(monkeypatch):
+    """The cart tools are off by default (contract/guards.py). tests/test_guards.py tests that."""
+    monkeypatch.setenv("SHOPPING_ALLOW_CART_WRITES", "1")
+    monkeypatch.delenv("SHOPPING_ENABLE_DEMO_PROVIDERS", raising=False)
 
 
 @pytest.fixture(autouse=True)

@@ -1,20 +1,22 @@
 # 0014: Usage counts ask first
 
-Counting is off until the human says yes. Before a yes, handle-mcp sends nothing and writes no `telemetry.json`. What is counted stays as in [ADR 0005](0005-anonymous-usage-counts.md): five events, no id.
+> **Superseded in this fork by [ADR 0019](0019-no-telemetry.md).** The upstream project (handle-mcp) counts usage in Umami; shopping-mcp removed all of it. Kept here as history.
+
+Counting is off until the human says yes. Before a yes, shopping-mcp sends nothing and writes no `telemetry.json`. What is counted stays as in [ADR 0005](0005-anonymous-usage-counts.md): five events, no id.
 
 Three ways to say yes:
 
-- `handle-mcp login <store>` asks once, on a real terminal, after the login worked. Enter means no.
-- `handle-mcp telemetry on` shows the same text and turns it on. `off` turns it off, `status` says which.
-- `HANDLE_TELEMETRY=1`, for a machine with no terminal. Whoever sets it has read the README.
+- `shopping-mcp login <store>` asks once, on a real terminal, after the login worked. Enter means no.
+- `shopping-mcp telemetry on` shows the same text and turns it on. `off` turns it off, `status` says which.
+- `SHOPPING_TELEMETRY=1`, for a machine with no terminal. Whoever sets it has read the README.
 
-`HANDLE_TELEMETRY=0`, `DO_NOT_TRACK=1` and `--no-telemetry` win over a yes. The `telemetry_notice` in the first tool answer is gone, and so is the sentence about it in the server instructions.
+`SHOPPING_TELEMETRY=0`, `DO_NOT_TRACK=1` and `--no-telemetry` win over a yes. The `telemetry_notice` in the first tool answer is gone, and so is the sentence about it in the server instructions.
 
 ## Why
 
 The choice belongs to the human, and a choice is clearest when it is a question. A notice with an off switch makes silence a yes. A question makes silence a no. That is also how the rules for a user's own device are written: ask before you store something on it or have it send something from it, whether or not the data is personal (in Denmark: [the cookie order](https://www.retsinformation.dk/eli/lta/2011/1148) § 3, and [the joint guide](https://digst.dk/media/oy1btb02/faellesvejledning-med-datatilsynet.pdf) for apps and statistics).
 
-The question is asked by handle-mcp itself, in the terminal, never by the model. A model that asks and then calls a tool with the answer could say yes for the human. The answer comes from the human's own keyboard or environment.
+The question is asked by shopping-mcp itself, in the terminal, never by the model. A model that asks and then calls a tool with the answer could say yes for the human. The answer comes from the human's own keyboard or environment.
 
 The question says what the rules ask for: what is sent, why, who is behind it, where it goes, and how to say no now or later. It is short and in the first person, so it gets read: a few lines on who asks and why, then one row per fact. The fields of every event and the rounding are one link away, on [handlemcp.dk/privatliv](https://handlemcp.dk/privatliv/) and in the [README](../../README.md#usage-counts). The text lives in `question.py`.
 

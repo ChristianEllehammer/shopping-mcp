@@ -7,12 +7,12 @@ import httpx
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from handle_mcp import nutrition, server
-from handle_mcp.models import Nutrition
-from handle_mcp.stores import StoreError, _http
-from handle_mcp.stores.bilkatogo import BilkaStore
-from handle_mcp.stores.nemlig import NemligStore
-from handle_mcp.stores.rema1000 import Rema1000Store
+from shopping_mcp import nutrition, server
+from shopping_mcp.models import Nutrition
+from shopping_mcp.stores import StoreError, _http
+from shopping_mcp.stores.bilkatogo import BilkaStore
+from shopping_mcp.stores.nemlig import NemligStore
+from shopping_mcp.stores.rema1000 import Rema1000Store
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

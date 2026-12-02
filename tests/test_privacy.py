@@ -6,8 +6,9 @@ from decimal import Decimal
 
 import pytest
 
-from handle_mcp import server
-from handle_mcp.privacy import REDACTED, jsonable, scrub, scrub_text
+from shopping_mcp import server
+from shopping_mcp.privacy import REDACTED, jsonable, scrub, scrub_text
+from shopping_mcp.provider_tools import WantedItem
 from tests.conftest import LEAK
 
 CALLS = [
@@ -27,7 +28,13 @@ CALLS = [
     ("list_delivery_slots", {"stores": ["fake"]}),
     ("get_orders", {"store": "fake"}),
     ("get_order", {"store": "fake", "order_id": "900000000001"}),
+    ("list_providers", {}),
+    ("search_offers", {"query": "mælk", "providers": ["fake"]}),
+    ("compare_offers_basket", {"items": [WantedItem(text="mælk 1 l")], "providers": ["fake"]}),
 ]
+# The contract tools read named fields into their own model: personal data never gets in, so
+# there is nothing to redact. They must still never show it.
+CONTRACT_TOOLS = {"list_providers", "search_offers", "compare_offers_basket"}
 
 
 def _secrets(value):
@@ -48,7 +55,8 @@ async def test_no_personal_data_in_tool_answers(tool, args):
     text = json.dumps(await getattr(server, tool)(**args), ensure_ascii=False)
     for secret in _secrets(LEAK):
         assert secret not in text, f"{tool} leaked {secret!r}"
-    assert REDACTED in text
+    if tool not in CONTRACT_TOOLS:
+        assert REDACTED in text
 
 
 def test_scrub_nemlig_basket():
@@ -193,7 +201,7 @@ def test_scrub_text_false_positives_are_accepted(text):
 def test_recipe_text_passes_scrub_unchanged():
     """get_recipe's photo link, intro, method and tip are the store's recipe text, not personal
     data: _out() keeps them as the store wrote them."""
-    from handle_mcp.models import RecipeDetails, RecipeSection
+    from shopping_mcp.models import RecipeDetails, RecipeSection
 
     recipe = RecipeDetails(
         store="nemlig",

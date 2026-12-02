@@ -4,10 +4,10 @@
 
 ## Why
 
-Windows has no POSIX mode bits. Python reports every file as `0o666`, so the check refused every login file, and `handle-mcp login <store> --from-env` could never work on Windows (found by the first Windows CI run, #91). Checking the real Windows ACL needs a new dependency (pywin32) for a fallback few people use.
+Windows has no POSIX mode bits. Python reports every file as `0o666`, so the check refused every login file, and `shopping-mcp login <store> --from-env` could never work on Windows (found by the first Windows CI run, #91). Checking the real Windows ACL needs a new dependency (pywin32) for a fallback few people use.
 
 ## Consequences
 
-- On Windows the file is only as private as its folder. The default `~/.config/handle-mcp` is in the user profile, which only that user (and admins) can read. A `HANDLE_CONFIG_DIR` in a shared folder gets no warning.
+- On Windows the file is only as private as its folder. The default `~/.config/shopping-mcp` is in the user profile, which only that user (and admins) can read. A `SHOPPING_CONFIG_DIR` in a shared folder gets no warning.
 - The keychain (Windows Credential Locker) stays the recommended login on Windows. The file is a fallback, as on every OS.
 - macOS and Linux keep the check.

@@ -1,16 +1,16 @@
 [
  {
   "name": "add_recipe_to_cart",
-  "description": "Put a recipe's products in one store's cart, as get_recipe shows them.\nASK THE HUMAN FIRST: show the list from get_recipe and get a yes. Never orders or pays.\nAdds to what is already in the cart, so calling it twice adds twice.\n`have_at_home` items (salt, oil) are left out unless named in `include`. `skip` leaves out\ningredients; `swap` maps an ingredient (or product id) to one of its alternatives' product\nids. Names: ingredient or product id. Returns before/added/after per product, the skipped\nitems and the new cart. Check `ok` per product: a store can refuse some lines; tell the\nhuman which ones failed. BilkaToGo: one pack per product; `persons` is not used.\nREMA 1000: the cart is the shopping list \"handle-mcp\"; `persons` is not used, the packs are\nfor the recipe's own persons.",
+  "description": "Læg en opskrifts varer i en butiks kurv, som get_recipe viser dem.\nSPØRG BRUGEREN FØRST: vis listen fra get_recipe og få et ja. Bestiller og betaler aldrig.\nLægger oven i det, der allerede er i kurven, så to kald lægger to gange.\n`have_at_home` (salt, olie) udelades, medmindre de nævnes i `include`. `skip` udelader\ningredienser; `swap` kobler en ingrediens (eller vare-id) til et af dens alternativers vare-id.\nNavne: ingrediens eller vare-id. Giver før/tilføjet/efter pr. vare, de udeladte og den nye\nkurv. Tjek `ok` pr. vare: en butik kan afvise nogle linjer; sig til brugeren hvilke. BilkaToGo:\nén pakke pr. vare; `persons` bruges ikke. REMA 1000: kurven er indkøbslisten \"shopping-mcp\";\n`persons` bruges ikke, pakkerne er til opskriftens egne personer. Slået fra som standard:\nkræver SHOPPING_ALLOW_CART_WRITES=1.",
   "inputSchema": {
    "properties": {
     "store": {
-     "description": "One store: \"nemlig\", \"bilkatogo\" or \"rema1000\".",
+     "description": "Én butik: \"nemlig\", \"bilkatogo\" eller \"rema1000\".",
      "title": "Store",
      "type": "string"
     },
     "recipe": {
-     "description": "The recipe's link or id, as given to get_recipe.",
+     "description": "Opskriftens link eller id, som givet til get_recipe.",
      "title": "Recipe",
      "type": "string"
     },
@@ -24,7 +24,7 @@
       }
      ],
      "default": null,
-     "description": "People to cook for, 2-12. Leave out for the recipe's own.",
+     "description": "Antal personer, 2-12. Udelad for opskriftens egne.",
      "title": "Persons"
     },
     "skip": {
@@ -40,7 +40,7 @@
       }
      ],
      "default": null,
-     "description": "Ingredient names or product ids to leave out.",
+     "description": "Ingrediensnavne eller vare-id'er, der udelades.",
      "title": "Skip"
     },
     "swap": {
@@ -56,7 +56,7 @@
       }
      ],
      "default": null,
-     "description": "Ingredient name or product id → the alternative's product id.",
+     "description": "Ingrediensnavn eller vare-id → alternativets vare-id.",
      "title": "Swap"
     },
     "include": {
@@ -72,7 +72,7 @@
       }
      ],
      "default": null,
-     "description": "`have_at_home` items to buy anyway, e.g. [\"olie\"].",
+     "description": "`have_at_home`-varer, der købes alligevel, fx [\"olie\"].",
      "title": "Include"
     }
    },
@@ -92,11 +92,11 @@
  },
  {
   "name": "compare_basket",
-  "description": "Price a shopping list in each store, e.g. [\"2 x letmælk 1 l\", \"rugbrød\", \"æg 10 stk\"].\nWrite the amount you need (\"fior di latte 300 g\"), not a pack size. Returns per item a\nsuggested product and up to 5 \"candidates\" (the suggestion first, one øko when found) with\nthe cost for the amount and flags: name_match, size_fits, prepared (cold cuts, smoked,\nbreaded), processed (frost/konserves), blend, oeko. The suggestion is a guess by word rules:\npick the candidate that fits the user, and ask when \"sure\" is false or none fits\n(search_products finds more). Unknown facts and false flags are left out. Also total incl.\nfees and minimum order met. Only reads: use set_cart_quantities with the chosen ids after.",
+  "description": "Pris en indkøbsliste i hver butik, fx [\"2 x letmælk 1 l\", \"rugbrød\", \"æg 10 stk\"]. Skriv den\nmængde, du skal bruge (\"fior di latte 300 g\"), ikke en pakkestørrelse. Giver pr. vare et\nforeslået produkt og op til 5 \"candidates\" (forslaget først, en øko når den findes) med prisen\nfor mængden og flag: name_match, size_fits, prepared (pålæg, røget, paneret), processed\n(frost/konserves), blend, oeko. Forslaget er et gæt efter ordregler: vælg den kandidat, der\npasser til brugeren, og spørg, når \"sure\" er false, eller ingen passer (search_products finder\nflere). Ukendte fakta og falske flag udelades. Også total inkl. gebyrer og om minimumskøb er\nopfyldt. Kun læsning: brug set_cart_quantities med de valgte id'er bagefter. Bemærk: den\nsammenligner kun varer, alle butikker har, og kalder en butik billigst på dem; til en streng\nsammenligning, hvor ukendte priser og ufuldstændige kurve aldrig rangeres, brug\ncompare_offers_basket.",
   "inputSchema": {
    "properties": {
     "items": {
-     "description": "One line per item with the amount, e.g. \"rugbrød 1 kg\".",
+     "description": "Én linje pr. vare med mængden, fx \"rugbrød 1 kg\".",
      "items": {
       "type": "string"
      },
@@ -116,7 +116,7 @@
       }
      ],
      "default": null,
-     "description": "Stores to ask, e.g. [\"nemlig\", \"rema1000\"]. Leave out to ask every store.",
+     "description": "Butikker at spørge, fx [\"nemlig\", \"rema1000\"]. Udelad for alle butikker.",
      "title": "Stores"
     }
    },
@@ -133,8 +133,130 @@
   }
  },
  {
+  "name": "compare_offers_basket",
+  "description": "Sammenlign en indkøbsliste på tværs af kilder uden at gætte. En vare er kun sikker, når\nEAN (eller varenummer plus mærke) passer. Mangler en vare, eller er pris, fragt eller lager\nukendt, er kurven `complete: false` eller får en ukendt total, og den rangeres ALDRIG som\nbilligst. `ranked` og `cheapest_complete` omfatter kun komplette kurve med kendt total.\nKilder der ikke kunne spørges står i `skipped` med årsag. Pris inkl. moms, DKK. Kun læsning.",
+  "inputSchema": {
+   "properties": {
+    "items": {
+     "description": "Varerne på listen.",
+     "items": {
+      "$ref": "#/$defs/WantedItem"
+     },
+     "title": "Items",
+     "type": "array"
+    },
+    "providers": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Kilder at spørge, fx [\"nemlig\"]. Udelad for alle. Se list_providers.",
+     "title": "Providers"
+    },
+    "allow_substitutes": {
+     "default": false,
+     "description": "Medregn mulige erstatninger. Standard er nej.",
+     "title": "Allow Substitutes",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "type": "object",
+   "$defs": {
+    "WantedItem": {
+     "properties": {
+      "text": {
+       "description": "Varen med ord, fx \"USB-C kabel 1 m\".",
+       "title": "Text",
+       "type": "string"
+      },
+      "quantity": {
+       "default": 1,
+       "description": "Antal stk.",
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Quantity",
+       "type": "integer"
+      },
+      "gtin": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "EAN/GTIN, hvis du kender det.",
+       "title": "Gtin"
+      },
+      "mpn": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "Producentens varenummer, hvis kendt.",
+       "title": "Mpn"
+      },
+      "brand": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "Mærke, hvis kendt.",
+       "title": "Brand"
+      },
+      "condition": {
+       "default": "new",
+       "description": "Stand: ny, brugt eller renoveret.",
+       "enum": [
+        "new",
+        "used",
+        "refurbished"
+       ],
+       "title": "Condition",
+       "type": "string"
+      }
+     },
+     "required": [
+      "text"
+     ],
+     "title": "WantedItem",
+     "type": "object"
+    }
+   },
+   "title": "compare_offers_basketArguments"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
   "name": "get_cart",
-  "description": "Show the cart as it is now: lines, fees, total, whether the minimum order is met and `url`, the\nstore's cart page where the human checks the cart and pays: give it to the human. With `store`\nthat store's cart; without, every store's cart keyed by store name, a failing store\n(e.g. no login) as {\"error\": ...} next to the others. REMA 1000: the cart is the shopping\nlist \"handle-mcp\" in REMA's app, where the human orders. Use it before set_cart_quantities to\nsee what is there; for past orders use get_orders.",
+  "description": "Vis kurven, som den er nu: linjer, gebyrer, total, om minimumskøb er opfyldt og `url`, butikkens\nkurvside, hvor brugeren tjekker kurven og betaler: giv den til brugeren. Med `store` den\nbutiks kurv; uden, hver butiks kurv under butikkens navn, en butik der fejler (fx intet login)\nsom {\"error\": ...} ved siden af de andre. REMA 1000: kurven er indkøbslisten \"shopping-mcp\"\ni REMAs app, hvor brugeren bestiller. Brug den før set_cart_quantities for at se, hvad der\nligger; til tidligere ordrer brug get_orders.",
   "inputSchema": {
    "properties": {
     "store": {
@@ -147,7 +269,7 @@
       }
      ],
      "default": null,
-     "description": "One store: \"nemlig\", \"bilkatogo\" or \"rema1000\". Leave out for all.",
+     "description": "Én butik: \"nemlig\", \"bilkatogo\" eller \"rema1000\". Udelad for alle.",
      "title": "Store"
     }
    },
@@ -162,11 +284,11 @@
  },
  {
   "name": "get_delivery_info",
-  "description": "Show the delivery the human has already chosen in one store: time, edit deadline and next\nfree day, plus fees and minimum order. `delivery_mode` is \"home\", \"pickup\" (BilkaToGo,\nREMA 1000, with `pickup_store`) or null when unknown; the time is null when none is chosen.\nTo see free times to choose from, use list_delivery_slots. Only reads.",
+  "description": "Vis den levering, brugeren allerede har valgt i en butik: tid, ændringsfrist og næste ledige\ndag, samt gebyrer og minimumskøb. `delivery_mode` er \"home\", \"pickup\" (BilkaToGo, REMA 1000,\nmed `pickup_store`) eller null, når det er ukendt; tiden er null, når ingen er valgt. Til\nledige tider, brug list_delivery_slots. Kun læsning.",
   "inputSchema": {
    "properties": {
     "store": {
-     "description": "One store: \"nemlig\", \"bilkatogo\" or \"rema1000\".",
+     "description": "Én butik: \"nemlig\", \"bilkatogo\" eller \"rema1000\".",
      "title": "Store",
      "type": "string"
     }
@@ -185,16 +307,16 @@
  },
  {
   "name": "get_nutrition",
-  "description": "Nutrition per 100 g or 100 ml from the store's label: energy_kj, energy_kcal, fat,\nsaturated_fat, carbohydrate, sugar, protein, salt, fibre as strings (\"0.13\", \"<0.5\"), null\nwhen the label leaves a line out. No label (often fresh meat, fruit): `nutrition` null with a\n`reason`. Up to 50 ids from search_products, list_offers or compare_basket; duplicates are\nremoved. nemlig, BilkaToGo and REMA 1000; no login needed.",
+  "description": "Næringsindhold pr. 100 g eller 100 ml fra butikkens varedeklaration: energy_kj, energy_kcal, fat,\nsaturated_fat, carbohydrate, sugar, protein, salt, fibre som tekst (\"0.13\", \"<0.5\"), null, når\ndeklarationen udelader en linje. Ingen deklaration (ofte frisk kød, frugt): `nutrition` null\nmed en `reason`. Op til 50 id'er fra search_products, list_offers eller compare_basket;\ndubletter fjernes. nemlig, BilkaToGo og REMA 1000; intet login nødvendigt.",
   "inputSchema": {
    "properties": {
     "store": {
-     "description": "One store: \"nemlig\", \"bilkatogo\" or \"rema1000\".",
+     "description": "Én butik: \"nemlig\", \"bilkatogo\" eller \"rema1000\".",
      "title": "Store",
      "type": "string"
     },
     "product_ids": {
-     "description": "Product ids from the same store, up to 50.",
+     "description": "Vare-id'er fra samme butik, op til 50.",
      "items": {
       "type": "string"
      },
@@ -217,16 +339,16 @@
  },
  {
   "name": "get_order",
-  "description": "Show one past order with every product bought: name, product id, count and price. Get the\nid from get_orders first. The product ids work in set_cart_quantities to buy the same again.\nnemlig and BilkaToGo; needs a login. Only reads.",
+  "description": "Vis én tidligere ordre med alle købte varer: navn, vare-id, antal og pris. Hent id'et fra\nget_orders først. Vare-id'erne virker i set_cart_quantities til at købe det samme igen.\nnemlig og BilkaToGo; kræver login. Kun læsning.",
   "inputSchema": {
    "properties": {
     "store": {
-     "description": "One store: \"nemlig\", \"bilkatogo\" or \"rema1000\".",
+     "description": "Én butik: \"nemlig\", \"bilkatogo\" eller \"rema1000\".",
      "title": "Store",
      "type": "string"
     },
     "order_id": {
-     "description": "The order's `id` from get_orders.",
+     "description": "Ordrens `id` fra get_orders.",
      "title": "Order Id",
      "type": "string"
     }
@@ -246,17 +368,17 @@
  },
  {
   "name": "get_orders",
-  "description": "List the human's past orders in one store, newest first: id, status, date and total. Use it for\n\"what do we usually buy\"; then get_order with an id for the products. nemlig and BilkaToGo;\nneeds a login. Only reads.",
+  "description": "List brugerens tidligere ordrer i en butik, nyeste først: id, status, dato og total. Brug den til\n\"hvad plejer vi at købe\"; derefter get_order med et id for varerne. nemlig og BilkaToGo; kræver\nlogin. Kun læsning.",
   "inputSchema": {
    "properties": {
     "store": {
-     "description": "One store: \"nemlig\", \"bilkatogo\" or \"rema1000\".",
+     "description": "Én butik: \"nemlig\", \"bilkatogo\" eller \"rema1000\".",
      "title": "Store",
      "type": "string"
     },
     "limit": {
      "default": 10,
-     "description": "Orders to return, 1-25.",
+     "description": "Antal ordrer, 1-25.",
      "title": "Limit",
      "type": "integer"
     }
@@ -275,16 +397,16 @@
  },
  {
   "name": "get_recipe",
-  "description": "The products to buy for one of the store's recipes, as on its \"Se varer og læg i kurv\":\nper ingredient the store's product, packs for `persons` and alternatives. `have_at_home`\nitems (salt, oil) are what the store assumes you have: left out of `total`, ask first.\nAlso `image`, `description`, `method`, `tip`. Scale `ingredients` from `ingredients_persons`.\n`recipe` is the recipe's link or id from search_recipes or list_recipes. Put the products\nin the cart with add_recipe_to_cart after the human says yes.\nBilkaToGo: one pack per product, no alternatives; `persons` is fixed (null for pieces).\nREMA 1000: no login needed; packs for the recipe's own persons, `persons` is not used; no\nalternatives; an ingredient REMA has no product for is in `ingredients` only.\n`missing`: product ids not sold at the address: say so to the human.",
+  "description": "De varer, der skal købes til en af butikkens opskrifter, som på butikkens \"Se varer og læg i\nkurv\": pr. ingrediens butikkens vare, pakker til `persons` og alternativer. `have_at_home`\n(salt, olie) er det, butikken antager, du har: de er ikke med i `total`, spørg først.\nOgså `image`, `description`, `method`, `tip`. Skalér `ingredients` fra `ingredients_persons`.\n`recipe` er opskriftens link eller id fra search_recipes eller list_recipes. Læg varerne i\nkurven med add_recipe_to_cart, når brugeren har sagt ja.\nBilkaToGo: én pakke pr. vare, ingen alternativer; `persons` er fast (null ved stykantal).\nREMA 1000: intet login nødvendigt; pakker til opskriftens egne personer, `persons` bruges\nikke; ingen alternativer; en ingrediens uden vare hos REMA står kun i `ingredients`.\n`missing`: vare-id'er, der ikke sælges på adressen: sig det til brugeren.",
   "inputSchema": {
    "properties": {
     "store": {
-     "description": "One store: \"nemlig\", \"bilkatogo\" or \"rema1000\".",
+     "description": "Én butik: \"nemlig\", \"bilkatogo\" eller \"rema1000\".",
      "title": "Store",
      "type": "string"
     },
     "recipe": {
-     "description": "The recipe's link or id from search_recipes or list_recipes.",
+     "description": "Opskriftens link eller id fra search_recipes eller list_recipes.",
      "title": "Recipe",
      "type": "string"
     },
@@ -298,7 +420,7 @@
       }
      ],
      "default": null,
-     "description": "People to cook for, 2-12. Leave out for the recipe's own.",
+     "description": "Antal personer, 2-12. Udelad for opskriftens egne.",
      "title": "Persons"
     }
    },
@@ -317,7 +439,7 @@
  },
  {
   "name": "list_delivery_slots",
-  "description": "List free delivery times for the next `days` days with the delivery fee per slot, in time\norder, plus the 3 cheapest per store. nemlig: \"Personlig\" (you are home) or \"Fleksibel\"\n(left at the door). BilkaToGo: one flat fee, night delivery, or pickup times (\"Afhentning\")\nwhen the cart is set to pickup. REMA 1000: Køb & Hent times in the store chosen at login, no\nfee. Only reads: it never chooses a time, store or mode. The human chooses on the store's\nwebsite. For the time already chosen, use get_delivery_info.",
+  "description": "List ledige leveringstider de næste `days` dage med leveringsgebyr pr. tid, i tidsorden, samt\nde 3 billigste pr. butik. nemlig: \"Personlig\" (du er hjemme) eller \"Fleksibel\" (stilles ved\ndøren). BilkaToGo: ét fast gebyr, nattelevering eller afhentningstider (\"Afhentning\"), når\nkurven er sat til afhentning. REMA 1000: Køb & Hent-tider i den butik, der blev valgt ved login,\nuden gebyr. Kun læsning: den vælger aldrig tid, butik eller leveringsform. Brugeren vælger på\nbutikkens hjemmeside. Til den allerede valgte tid, brug get_delivery_info.",
   "inputSchema": {
    "properties": {
     "stores": {
@@ -333,12 +455,12 @@
       }
      ],
      "default": null,
-     "description": "Stores to ask, e.g. [\"nemlig\", \"rema1000\"]. Leave out to ask every store.",
+     "description": "Butikker at spørge, fx [\"nemlig\", \"rema1000\"]. Udelad for alle butikker.",
      "title": "Stores"
     },
     "days": {
      "default": 7,
-     "description": "Days ahead to look, 1-14.",
+     "description": "Dage frem at se på, 1-14.",
      "title": "Days",
      "type": "integer"
     }
@@ -354,7 +476,7 @@
  },
  {
   "name": "list_offers",
-  "description": "List this week's offers in each store, also items you would not search for. For one\nnamed product, use search_products.\nWithout `category`, a first look only: nemlig's Skarp pris, Priskup, Dagstilbud, Undgå\nmadspild and gifts; the first of BilkaToGo's offers; REMA 1000's leaflet (Avisvarer). For a\nmeal plan or a shopping list, call once per `category` you buy from: every offer in it, in\neach store.\nEach product has price, before_price and offer_until (null when the store does not say),\noffer_text (multi-buy, max per customer) and campaign (the store's name for the offer). A\nproduct on two lists is shown once. A list the store fails to send is left out (see the\nserver log). Free gifts have price 0, max_per_order and their own product id, and are not\ncut by `limit`.",
+  "description": "List denne uges tilbud i hver butik, også varer man ikke ville søge efter. Til en bestemt vare,\nbrug search_products.\nUden `category` kun et første kig: nemligs Skarp pris, Priskup, Dagstilbud, Undgå madspild og\ngaver; de første af BilkaToGos tilbud; REMA 1000s tilbudsavis (Avisvarer). Til en madplan eller\nen indkøbsliste, kald én gang pr. `category` du handler i: alle tilbud deri, i hver butik.\nHver vare har pris inkl. moms, before_price og offer_until (null, når butikken ikke siger det),\noffer_text (flerkøb, max pr. kunde) og campaign (butikkens navn for tilbuddet). En vare på to\nlister vises én gang. En liste, butikken ikke sender, udelades (se serverens log). Gratis gaver\nhar pris 0, max_per_order og eget vare-id, og beskæres ikke af `limit`.",
   "inputSchema": {
    "properties": {
     "stores": {
@@ -370,7 +492,7 @@
       }
      ],
      "default": null,
-     "description": "Stores to ask, e.g. [\"nemlig\", \"rema1000\"]. Leave out to ask every store.",
+     "description": "Butikker at spørge, fx [\"nemlig\", \"rema1000\"]. Udelad for alle butikker.",
      "title": "Stores"
     },
     "limit": {
@@ -383,7 +505,7 @@
       }
      ],
      "default": null,
-     "description": "Without `category`: products per offer list, 1-25 (default 25). With it: products per store, 1-100 (default 60).",
+     "description": "Uden `category`: varer pr. tilbudsliste, 1-25 (standard 25). Med: varer pr. butik, 1-100 (standard 60).",
      "title": "Limit"
     },
     "category": {
@@ -396,7 +518,7 @@
       }
      ],
      "default": null,
-     "description": "One category: \"frugt og grønt\", \"kød og fisk\", \"mejeri og æg\", \"pålæg\", \"brød og kager\", \"kolonial\", \"frost\", \"drikkevarer\", \"slik og snacks\", \"husholdning\", \"pleje\", \"baby\".",
+     "description": "Én kategori: \"frugt og grønt\", \"kød og fisk\", \"mejeri og æg\", \"pålæg\", \"brød og kager\", \"kolonial\", \"frost\", \"drikkevarer\", \"slik og snacks\", \"husholdning\", \"pleje\", \"baby\".",
      "title": "Category"
     }
    },
@@ -410,8 +532,22 @@
   }
  },
  {
+  "name": "list_providers",
+  "description": "Vis hvilke kilder der findes, og hvad hver kan: søgning, opslag på EAN, tilbud, levering,\nordrehistorik, kurv (slået fra som standard) og dagligvare-ekstra (opskrifter, næringsindhold).\nHver evne er \"supported\", \"unsupported\" (kan aldrig), \"unavailable\" (kan ikke lige nu) eller\n\"needs_authorization\" (kræver login). Kun læsning.",
+  "inputSchema": {
+   "properties": {},
+   "type": "object",
+   "title": "list_providersArguments"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
   "name": "list_recipes",
-  "description": "Browse the store's recipes, with link, when the human has no dish in mind (for a dish by\nname, use search_recipes). No tags or category: this week's featured\nrecipes (nemlig: \"Ugens udvalgte\"). With `tags`: recipes that have every tag, e.g.\n[\"Familievenlig\", \"Budgetvenlig\"] or [\"Under 30 min\", \"Kylling\"]. nemlig's tags include\nUnder 20/30 min, Budgetvenlig, Familievenlig, Populær, Mad til flere dage, Vegetarisk,\nKylling, Fisk, Oksekød, Gris and cuisines; an unknown tag answers with the full list.\n`category` (nemlig: aftensmad by default, frokost, madpakke, morgenmad, ...; a\nsub-category by name or with its parent, e.g. \"julefrokost\" or\n\"juleopskrifter/julefrokost\"; an unknown one answers with nemlig's list).\nTo read every recipe in a tag or category: ask again with `offset` raised by `limit`, the\nsame `limit` each time, until a store gives fewer than `limit`.\nTo pick by what is in the dish (what the household does not eat, what is in the fridge, few\ningredients): `ingredients` true gives each recipe its ingredient lines, as the store\nwrote them (null with `ingredients_reason` when the store did not give them). You judge:\nsalmon is fish; a dish with one unwanted line (\"1 tsk oregano\") can often be cooked\nwithout it. Offer that to the human as \"fits if we leave out ...\"; after a yes,\nadd_recipe_to_cart has `skip` and `swap`. `without` is a safety net for that: it removes\nnothing, and gives each recipe `hits`, its name and the lines that hold one of the words\n(inside longer words too: \"løg\" also hits \"hvidløg\"); `hits` null = the lines were not\nread, so nothing was checked. No store has such a filter itself.\n`category` \"madplan\" is the store's own week plans, the week in `group`: nemlig's \"Ugens\nmadplan\", earlier weeks and \"Mad til flere dage\" (dinners and lunch boxes in one pack; no\ntags with it); BilkaToGo's plan for this week and the weeks before, 7 dinners each; REMA\n1000 has no week plan and answers with its \"Avisopskrifter\".\nBilkaToGo: no tags; no category is this week's \"Madplan\" (7 dinners); `category` is a path\nlike aftensmad or aftensmad/pastaretter, an unknown one answers with the list.\nREMA 1000: no tags or category is \"Avisopskrifter\" (dinners from this week's leaflet);\ntags are REMA's own, e.g. Aftensmad, Mad for børn, Nem hverdagsmad, Kødfri, Fisk & skaldyr,\nand `category` is one more tag; an unknown tag answers with the list.\nEach recipe has the store's own `tags` (BilkaToGo has none), and `time` and `persons` when\nthe store's list says them (REMA 1000; else null: get_recipe has them).\nUse get_recipe.",
+  "description": "Bladr i butikkens opskrifter, med link, når brugeren ikke har en bestemt ret i tankerne (til\nen ret ved navn, brug search_recipes). Uden tags og kategori: ugens fremhævede opskrifter\n(nemlig: \"Ugens udvalgte\"). Med `tags`: opskrifter, der har alle tags, fx [\"Familievenlig\",\n\"Budgetvenlig\"] eller [\"Under 30 min\", \"Kylling\"]. nemligs tags omfatter Under 20/30 min,\nBudgetvenlig, Familievenlig, Populær, Mad til flere dage, Vegetarisk, Kylling, Fisk, Oksekød,\nGris og køkkener; et ukendt tag svarer med hele listen.\n`category` (nemlig: aftensmad som standard, frokost, madpakke, morgenmad, ...; en underkategori\nmed navn eller med sin forælder, fx \"julefrokost\" eller \"juleopskrifter/julefrokost\"; en ukendt\nsvarer med nemligs liste).\nFor at læse alle opskrifter i et tag eller en kategori: spørg igen med `offset` hævet med\n`limit`, samme `limit` hver gang, til en butik giver færre end `limit`.\nFor at vælge efter indholdet (hvad husstanden ikke spiser, hvad der er i køleskabet, få\ningredienser): `ingredients` true giver hver opskrift sine ingredienslinjer, som butikken\nskrev dem (null med `ingredients_reason`, når butikken ikke gav dem). Du vurderer: laks er\nfisk; en ret med én uønsket linje (\"1 tsk oregano\") kan ofte laves uden den. Tilbyd det som\n\"passer, hvis vi udelader ...\"; efter et ja har add_recipe_to_cart `skip` og `swap`. `without`\ner et sikkerhedsnet: det fjerner intet og giver hver opskrift `hits`, dens navn og de linjer,\nder indeholder et af ordene (også inde i længere ord: \"løg\" rammer også \"hvidløg\"); `hits`\nnull = linjerne blev ikke læst, så intet er tjekket. Ingen butik har selv et sådant filter.\n`category` \"madplan\" er butikkens egne ugeplaner, ugen står i `group`: nemligs \"Ugens\nmadplan\", tidligere uger og \"Mad til flere dage\" (middage og madpakker i én pakke; ingen tags\nhertil); BilkaToGos plan for denne uge og ugerne før, 7 middage hver; REMA 1000 har ingen\nugeplan og svarer med sine \"Avisopskrifter\".\nBilkaToGo: ingen tags; ingen kategori er denne uges \"Madplan\" (7 middage); `category` er en sti\nsom aftensmad eller aftensmad/pastaretter, en ukendt svarer med listen.\nREMA 1000: ingen tags eller kategori er \"Avisopskrifter\" (middage fra ugens tilbudsavis); tags\ner REMAs egne, fx Aftensmad, Mad for børn, Nem hverdagsmad, Kødfri, Fisk & skaldyr, og\n`category` er endnu et tag; et ukendt tag svarer med listen.\nHver opskrift har butikkens egne `tags` (BilkaToGo har ingen), og `time` og `persons`, når\nbutikkens liste siger dem (REMA 1000; ellers null: get_recipe har dem).\nBrug get_recipe.",
   "inputSchema": {
    "properties": {
     "stores": {
@@ -427,7 +563,7 @@
       }
      ],
      "default": null,
-     "description": "Stores to ask, e.g. [\"nemlig\", \"rema1000\"]. Leave out to ask every store.",
+     "description": "Butikker at spørge, fx [\"nemlig\", \"rema1000\"]. Udelad for alle butikker.",
      "title": "Stores"
     },
     "tags": {
@@ -443,7 +579,7 @@
       }
      ],
      "default": null,
-     "description": "Every tag must match, e.g. [\"Familievenlig\"].",
+     "description": "Alle tags skal passe, fx [\"Familievenlig\"].",
      "title": "Tags"
     },
     "category": {
@@ -456,12 +592,12 @@
       }
      ],
      "default": null,
-     "description": "e.g. \"aftensmad\", \"frokost\", \"juleopskrifter/julefrokost\" or \"madplan\" (the store's week plans). Leave out for the default.",
+     "description": "fx \"aftensmad\", \"frokost\", \"juleopskrifter/julefrokost\" eller \"madplan\" (butikkens ugeplaner). Udelad for standarden.",
      "title": "Category"
     },
     "limit": {
      "default": 20,
-     "description": "Recipes per store, 1-100; with `ingredients` or `without` 1-25, a higher one is cut to 25.",
+     "description": "Opskrifter pr. butik, 1-100; med `ingredients` eller `without` 1-25, et højere tal skæres til 25.",
      "title": "Limit",
      "type": "integer"
     },
@@ -475,12 +611,12 @@
       }
      ],
      "default": null,
-     "description": "Skip this many recipes per store, to read the next page (default 0).",
+     "description": "Spring så mange opskrifter over pr. butik, for at læse næste side (standard 0).",
      "title": "Offset"
     },
     "ingredients": {
      "default": false,
-     "description": "true: each recipe comes with its ingredient lines. With it, at most 25 recipes per call.",
+     "description": "true: hver opskrift får sine ingredienslinjer. Så højst 25 opskrifter pr. kald.",
      "title": "Ingredients",
      "type": "boolean"
     },
@@ -497,7 +633,7 @@
       }
      ],
      "default": null,
-     "description": "Words the household does not eat, e.g. [\"oregano\", \"fisk\"]: each recipe gets `hits`, its name and ingredient lines that hold one. Removes nothing.",
+     "description": "Ord husstanden ikke spiser, fx [\"oregano\", \"fisk\"]: hver opskrift får `hits`, dens navn og ingredienslinjer med et af dem. Fjerner intet.",
      "title": "Without"
     }
    },
@@ -511,12 +647,57 @@
   }
  },
  {
-  "name": "search_products",
-  "description": "Search products in one or more stores. Returns price, price per kg/l, offers and EAN when\nknown. Stores rank by relevance and put cheap products far down: when the human asks for the\ncheapest, use sort=\"unit_price\" (per kg/l/stk) or \"price\". For a whole shopping list, use\ncompare_basket.",
+  "name": "search_offers",
+  "description": "Søg varer hos flere kilder med samme svarformat. Svaret pr. kilde har `status` (supported,\nunsupported, unavailable, needs_authorization) og `empty` (true = virkede, men intet fundet).\nPris er pr. stk. inkl. moms i DKK. Ukendt fragt, lager eller levering står som\n{\"unknown\": true}, aldrig som 0 eller \"på lager\". Hvert tilbud har `provenance` (kilde,\nobserved_at). Kun læsning.",
   "inputSchema": {
    "properties": {
     "query": {
-     "description": "What to find, in Danish, e.g. \"letmælk\".",
+     "description": "Hvad der søges efter, fx \"powerbank\".",
+     "title": "Query",
+     "type": "string"
+    },
+    "providers": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Kilder at spørge, fx [\"nemlig\"]. Udelad for alle. Se list_providers.",
+     "title": "Providers"
+    },
+    "limit": {
+     "default": 10,
+     "description": "Tilbud pr. kilde, 1-25.",
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "type": "object",
+   "title": "search_offersArguments"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "search_products",
+  "description": "Søg varer i en eller flere butikker. Giver pris inkl. moms, pris pr. kg/l, tilbud og EAN,\nnår den kendes. Butikkerne rangerer efter relevans og lægger billige varer langt nede: når\nbrugeren vil have det billigste, brug sort=\"unit_price\" (pr. kg/l/stk) eller \"price\". Til en\nhel indkøbsliste, brug compare_basket.",
+  "inputSchema": {
+   "properties": {
+    "query": {
+     "description": "Hvad der søges efter, på dansk, fx \"letmælk\".",
      "title": "Query",
      "type": "string"
     },
@@ -533,18 +714,18 @@
       }
      ],
      "default": null,
-     "description": "Stores to ask, e.g. [\"nemlig\", \"rema1000\"]. Leave out to ask every store.",
+     "description": "Butikker at spørge, fx [\"nemlig\", \"rema1000\"]. Udelad for alle butikker.",
      "title": "Stores"
     },
     "limit": {
      "default": 10,
-     "description": "Products per store, 1-25.",
+     "description": "Varer pr. butik, 1-25.",
      "title": "Limit",
      "type": "integer"
     },
     "sort": {
      "default": "relevance",
-     "description": "\"unit_price\" is per kg/l/stk.",
+     "description": "\"unit_price\" er pr. kg/l/stk.",
      "enum": [
       "relevance",
       "price",
@@ -568,11 +749,11 @@
  },
  {
   "name": "search_recipes",
-  "description": "Find the stores' own recipes, e.g. \"kylling karry\". Returns name and link.\nUse it when the human names a dish; to browse by tag or category, use list_recipes.\nUse get_recipe for time, persons and the products to buy.\nnemlig and REMA 1000: BilkaToGo has no recipe search, use list_recipes with `category`\nthere.",
+  "description": "Find butikkernes egne opskrifter, fx \"kylling karry\". Giver navn og link.\nBrug den, når brugeren nævner en ret; til at bladre efter tag eller kategori, brug list_recipes.\nBrug get_recipe til tid, personer og de varer, der skal købes.\nnemlig og REMA 1000: BilkaToGo har ingen opskriftssøgning, brug list_recipes med `category`\ndér.",
   "inputSchema": {
    "properties": {
     "query": {
-     "description": "Words to search for, e.g. \"kylling karry\".",
+     "description": "Søgeord, fx \"kylling karry\".",
      "title": "Query",
      "type": "string"
     },
@@ -589,12 +770,12 @@
       }
      ],
      "default": null,
-     "description": "Stores to ask, e.g. [\"nemlig\", \"rema1000\"]. Leave out to ask every store.",
+     "description": "Butikker at spørge, fx [\"nemlig\", \"rema1000\"]. Udelad for alle butikker.",
      "title": "Stores"
     },
     "limit": {
      "default": 5,
-     "description": "Recipes per store, 1-25.",
+     "description": "Opskrifter pr. butik, 1-25.",
      "title": "Limit",
      "type": "integer"
     }
@@ -613,11 +794,11 @@
  },
  {
   "name": "set_cart_quantities",
-  "description": "Set ABSOLUTE quantities in one store's cart (0 removes the product). Never orders or pays. Product ids come from search_products, compare_basket or list_offers. Returns a result per product and the new cart with its `url`: give the human that link to check and pay. REMA 1000: sets the shopping list \"handle-mcp\", never another list.",
+  "description": "Sæt ABSOLUTTE antal i en butiks kurv (0 fjerner varen). Bestiller og betaler aldrig. Vare-id'er\nkommer fra search_products, compare_basket eller list_offers. Giver et resultat pr. vare og den\nnye kurv med sin `url`: giv brugeren det link til at tjekke og betale. REMA 1000: sætter\nindkøbslisten \"shopping-mcp\", aldrig en anden liste. Slået fra som standard: brugeren skal sætte\nSHOPPING_ALLOW_CART_WRITES=1, ellers svarer værktøjet med en forklaring.",
   "inputSchema": {
    "properties": {
     "store": {
-     "description": "One store: \"nemlig\", \"bilkatogo\" or \"rema1000\".",
+     "description": "Én butik: \"nemlig\", \"bilkatogo\" eller \"rema1000\".",
      "title": "Store",
      "type": "string"
     },
@@ -625,7 +806,7 @@
      "additionalProperties": {
       "type": "integer"
      },
-     "description": "Product id → absolute count, e.g. {\"5012345\": 2, \"5098765\": 0}.",
+     "description": "Vare-id → absolut antal, fx {\"5012345\": 2, \"5098765\": 0}.",
      "title": "Items",
      "type": "object"
     }

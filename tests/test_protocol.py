@@ -2,7 +2,7 @@
 
 The tool descriptions are prompts for the model. tests/snapshots/tools.json holds names,
 descriptions, input schemas and annotations, so every change to them shows in the diff.
-Update on purpose: HANDLE_UPDATE_SNAPSHOT=1 uv run pytest tests/test_protocol.py
+Update on purpose: SHOPPING_UPDATE_SNAPSHOT=1 uv run pytest tests/test_protocol.py
 """
 
 import inspect
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from mcp import Client
 
-from handle_mcp import server
+from shopping_mcp import server
 from tests.conftest import LEAK
 from tests.test_privacy import CALLS
 
@@ -30,14 +30,14 @@ async def test_tool_surface_matches_the_snapshot():
     tools = sorted(await _client_tools(), key=lambda t: t["name"])
     for tool in tools:  # Python 3.13+ strips docstring indents itself; 3.12 does not
         tool["description"] = inspect.cleandoc(tool["description"])
-    if os.environ.get("HANDLE_UPDATE_SNAPSHOT") == "1":
+    if os.environ.get("SHOPPING_UPDATE_SNAPSHOT") == "1":
         SNAPSHOT.write_text(
             json.dumps(tools, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
         pytest.skip("snapshot written: check the diff")
     assert tools == json.loads(SNAPSHOT.read_text(encoding="utf-8")), (
         "A tool's name, description, arguments or annotations changed. If on purpose: "
-        "HANDLE_UPDATE_SNAPSHOT=1 uv run pytest tests/test_protocol.py"
+        "SHOPPING_UPDATE_SNAPSHOT=1 uv run pytest tests/test_protocol.py"
     )
 
 
@@ -55,10 +55,10 @@ async def test_write_tools_are_marked_and_never_order_or_pay():
     for tool in await _client_tools():
         if not tool["annotations"]["readOnlyHint"]:
             assert tool["annotations"]["destructiveHint"] is True, tool["name"]
-            assert "Never orders or pays." in tool["description"], tool["name"]
+            assert "betaler aldrig" in tool["description"], tool["name"]
             writes[tool["name"]] = tool["description"]
     assert set(writes) == {"set_cart_quantities", "add_recipe_to_cart"}
-    assert "ASK THE HUMAN FIRST" in writes["add_recipe_to_cart"]  # it adds a whole recipe
+    assert "SPØRG BRUGEREN FØRST" in writes["add_recipe_to_cart"]  # it adds a whole recipe
 
 
 @pytest.mark.parametrize(("tool", "args"), CALLS, ids=[c[0] for c in CALLS])

@@ -9,13 +9,13 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
-from handle_mcp import app, server
-from handle_mcp import stores as registry
-from handle_mcp.stores import OFFER_CATEGORIES, StoreError, _http
-from handle_mcp.stores import bilkatogo as bilka_module
-from handle_mcp.stores.bilkatogo import UNKNOWN_MODE, BilkaStore
-from handle_mcp.stores.bilkatogo.algolia import OFFER_CATEGORIES as BILKA_CATEGORIES
-from handle_mcp.stores.bilkatogo.algolia import category_filter
+from shopping_mcp import app, server
+from shopping_mcp import stores as registry
+from shopping_mcp.stores import OFFER_CATEGORIES, StoreError, _http
+from shopping_mcp.stores import bilkatogo as bilka_module
+from shopping_mcp.stores.bilkatogo import UNKNOWN_MODE, BilkaStore
+from shopping_mcp.stores.bilkatogo.algolia import OFFER_CATEGORIES as BILKA_CATEGORIES
+from shopping_mcp.stores.bilkatogo.algolia import category_filter
 
 FIXTURES = Path(__file__).parent / "fixtures" / "bilkatogo"
 
@@ -93,8 +93,8 @@ async def _no_sleep(_seconds):
 
 @pytest.fixture
 def fake(monkeypatch):
-    monkeypatch.setenv("HANDLE_BILKATOGO_EMAIL", "kunde@example.com")
-    monkeypatch.setenv("HANDLE_BILKATOGO_PASSWORD", "hemmeligt")
+    monkeypatch.setenv("SHOPPING_BILKATOGO_EMAIL", "kunde@example.com")
+    monkeypatch.setenv("SHOPPING_BILKATOGO_PASSWORD", "hemmeligt")
     monkeypatch.setattr(_http.asyncio, "sleep", _no_sleep)
     return FakeBilka()
 
@@ -118,8 +118,8 @@ async def test_login_flow_and_jwt_header(store, fake):
 @pytest.fixture
 def saved(monkeypatch, memory_keychain):
     """No env vars: the login comes from the keychain."""
-    monkeypatch.delenv("HANDLE_BILKATOGO_EMAIL")
-    monkeypatch.delenv("HANDLE_BILKATOGO_PASSWORD")
+    monkeypatch.delenv("SHOPPING_BILKATOGO_EMAIL")
+    monkeypatch.delenv("SHOPPING_BILKATOGO_PASSWORD")
     return memory_keychain
 
 
@@ -131,7 +131,9 @@ async def test_saved_session_logs_in_without_a_password(store, fake, saved):
 
 async def test_dead_session_says_log_in_again(store, fake, saved):
     registry.keychain_set("bilkatogo", "kunde@example.com", {"login_token": "st2.dead"})
-    with pytest.raises(StoreError, match="udløbet. Kør i en terminal: handle-mcp login bilkatogo"):
+    with pytest.raises(
+        StoreError, match="udløbet. Kør i en terminal: shopping-mcp login bilkatogo"
+    ):
         await store.get_cart()
     assert "/accounts.login" not in fake.paths()
 
@@ -173,7 +175,7 @@ async def test_login_never_sends_cart_cookie(store, fake):
 
 
 async def test_wrong_password_is_a_clear_error(store, monkeypatch):
-    monkeypatch.setenv("HANDLE_BILKATOGO_PASSWORD", "forkert")
+    monkeypatch.setenv("SHOPPING_BILKATOGO_PASSWORD", "forkert")
     with pytest.raises(StoreError, match="Tjek email og kodeord"):
         await store.get_cart()
 
@@ -504,8 +506,8 @@ async def test_delivery_slots_need_home_delivery(store, fake):
 
 
 async def test_offers_without_a_login_say_why(store, monkeypatch, tmp_path):
-    monkeypatch.delenv("HANDLE_BILKATOGO_EMAIL")
-    monkeypatch.delenv("HANDLE_BILKATOGO_PASSWORD")
+    monkeypatch.delenv("SHOPPING_BILKATOGO_EMAIL")
+    monkeypatch.delenv("SHOPPING_BILKATOGO_PASSWORD")
     monkeypatch.setattr(registry, "CONFIG_DIR", tmp_path)
-    with pytest.raises(StoreError, match="leveringsadresse.*handle-mcp login bilkatogo"):
+    with pytest.raises(StoreError, match="leveringsadresse.*shopping-mcp login bilkatogo"):
         await store.offers()

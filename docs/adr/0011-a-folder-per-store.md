@@ -13,5 +13,5 @@ Each store had one file plus mixins next to it: `stores/nemlig.py`, `stores/neml
 ## Consequences
 
 - A store's code is in one place, and a new store is one new folder. `ls stores/` shows the stores, not their topics.
-- `from handle_mcp.stores.nemlig import NemligStore` works as before. Only imports of the mixin modules changed (`stores.nemlig_offers` is `stores.nemlig.offers`).
+- `from shopping_mcp.stores.nemlig import NemligStore` works as before. Only imports of the mixin modules changed (`stores.nemlig_offers` is `stores.nemlig.offers`).
 - `tests/test_safety.py` scans `src/` recursively, so the forbidden-endpoint check covers every store folder.

@@ -1,6 +1,6 @@
 # Security
 
-handle-mcp handles store logins and reads your cart and orders. Report a security problem in private, not in a public issue.
+shopping-mcp handles store logins and reads your cart and orders. Report a security problem in private, not in a public issue.
 
 **How:** open a private report on GitHub: *Security* → *Report a vulnerability* on this repo.
 

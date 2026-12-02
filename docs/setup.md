@@ -1,47 +1,55 @@
-# Setup
+# Opsætning
 
-Works on macOS, Linux and Windows. Needs [uv](https://docs.astral.sh/uv/getting-started/installation/).
-
-**1. Logins.** Save each store's login in your OS keychain (macOS Keychain, Windows Credential Locker or Linux Secret Service). It asks for email and password, logs in, and saves only the session the store gives back. The password is never saved ([ADR 0003](adr/0003-save-the-session-not-the-password.md)). When the session expires (nemlig: about once a year), the tool asks you to log in again:
+Virker på macOS, Linux og Windows. Kræver [uv](https://docs.astral.sh/uv/getting-started/installation/). Forken er ikke udgivet på PyPI: hent kildekoden og kør den derfra.
 
 ```sh
-uvx handle-mcp@latest login
+git clone https://github.com/ChristianEllehammer/shopping-mcp.git
+cd shopping-mcp
+uv sync
 ```
 
-It asks where you shop: mark your stores with Enter, go on with "Videre", and log in to each in turn. Or name one store:
+**1. Logins.** Gem hver butiks login i dit styresystems nøglering (macOS Nøglering, Windows Credential Locker eller Linux Secret Service). Kommandoen spørger om email og kodeord, logger ind og gemmer kun den session, butikken giver tilbage. Kodeordet gemmes aldrig ([ADR 0003](adr/0003-save-the-session-not-the-password.md)). Når sessionen udløber (nemlig: omkring en gang om året), beder værktøjet dig logge ind igen:
 
 ```sh
-uvx handle-mcp@latest login nemlig
-uvx handle-mcp@latest login bilkatogo
-uvx handle-mcp@latest login rema1000
+uv run shopping-mcp login
 ```
 
-`login rema1000` then asks for your REMA 1000 stores: search by postcode, city or name, and pick one or more in the order you prefer. The choice is saved on your machine with the session; nothing is set at REMA. A store without Køb & Hent is fine: the first one with Køb & Hent gives the pickup times. With `--from-env`, set `HANDLE_REMA1000_STORE_ID` (store ids, comma-separated) for the server instead. REMA's access token lasts about an hour; the server renews it by itself with the saved session.
-
-`handle-mcp logout <store>` removes it again. From a clone, use `uv run handle-mcp login nemlig`.
-
-Other ways, checked in this order:
-1. Env vars `HANDLE_<STORE>_EMAIL` and `HANDLE_<STORE>_PASSWORD` (e.g. `HANDLE_NEMLIG_EMAIL`).
-2. The keychain (above). Recommended.
-3. A file `~/.config/handle-mcp/<store>.json`, written by `--from-env` below. It holds the session, not the password, and the server refuses it unless only you can read it (`chmod 600`). Windows has no file modes, so there it relies on your user profile's permissions ([ADR 0004](adr/0004-windows-has-no-file-modes.md)).
-
-**Headless / AI agent.** No terminal and no keychain (a Linux server, a Raspberry Pi with no screen, a container, an agent that sets itself up)? If `login` says the keychain gave no answer, this is the way. On a Linux desktop the keychain gets 30 seconds; a locked one that you unlock later works on the next run. Put the login in env vars for one command, which logs in and writes the session to `~/.config/handle-mcp/<store>.json` with `chmod 600`:
+Den spørger, hvor du handler: markér dine butikker med Enter, fortsæt med "Videre", og log ind på hver. Eller navngiv én butik:
 
 ```sh
-HANDLE_NEMLIG_EMAIL=you@example.com HANDLE_NEMLIG_PASSWORD='...' \
-  uvx handle-mcp@latest login nemlig --from-env
+uv run shopping-mcp login nemlig
+uv run shopping-mcp login bilkatogo
+uv run shopping-mcp login rema1000
 ```
 
-The env vars are only needed for that one command; the MCP server reads the file afterwards. Remove them again: the file has no password. `handle-mcp logout <store>` removes the file. Nothing is written when the login fails.
+`login rema1000` spørger derefter efter dine REMA 1000-butikker: søg på postnummer, by eller navn, og vælg en eller flere i den rækkefølge, du foretrækker. Valget gemmes på din maskine sammen med sessionen; intet ændres hos REMA. Med `--from-env`, sæt `SHOPPING_REMA1000_STORE_ID` (butiks-id'er, komma-adskilt) til serveren i stedet.
 
-Without any login, `list_offers` still works for nemlig; `search_products` needs a login (nemlig's search answers 500 without one). BilkaToGo needs a login for everything: the store, prices and offers follow your delivery address. REMA 1000's search and offers need no login; its pickup times do.
+`shopping-mcp logout <butik>` fjerner et login igen. Nøgleringen og konfigurationsmappen (`~/.config/shopping-mcp/`) hedder noget andet end handle-mcps, så forken kan aldrig læse eller overskrive dens sessioner.
 
-**2. BilkaToGo:** choose home delivery (not pickup) once on bilkatogo.dk. The server reads the store and fees from your cart.
+Andre måder, tjekket i denne rækkefølge:
+1. Miljøvariablerne `SHOPPING_<BUTIK>_EMAIL` og `SHOPPING_<BUTIK>_PASSWORD` (fx `SHOPPING_NEMLIG_EMAIL`).
+2. Nøgleringen (ovenfor). Anbefalet.
+3. En fil `~/.config/shopping-mcp/<butik>.json`, skrevet af `--from-env` nedenfor. Den indeholder sessionen, ikke kodeordet, og serveren afviser den, medmindre kun du kan læse den (`chmod 600`). Windows har ingen filrettigheder, så dér gælder din brugerprofils rettigheder ([ADR 0004](adr/0004-windows-has-no-file-modes.md)).
 
-**3. Add it to your MCP client.** Claude Code:
+**Uden terminal / AI-agent.** Ingen terminal og ingen nøglering (en Linux-server, en container, en agent der sætter sig selv op)? Læg loginet i miljøvariabler til én kommando, som logger ind og skriver sessionen til `~/.config/shopping-mcp/<butik>.json` med `chmod 600`:
 
 ```sh
-claude mcp add handle -- uvx handle-mcp@latest
+SHOPPING_NEMLIG_EMAIL=dig@example.com SHOPPING_NEMLIG_PASSWORD='...' \
+  uv run shopping-mcp login nemlig --from-env
+```
+
+Miljøvariablerne skal kun bruges til den ene kommando; MCP-serveren læser filen bagefter. Fjern dem igen: filen har intet kodeord. Der skrives intet, hvis loginet fejler.
+
+Uden login virker `list_offers` stadig hos nemlig; `search_products` kræver login. BilkaToGo kræver login til alt: butikken, priser og tilbud følger din leveringsadresse. REMA 1000s søgning og tilbud kræver intet login; afhentningstiderne gør.
+
+**2. BilkaToGo:** vælg hjemlevering (ikke afhentning) én gang på bilkatogo.dk. Serveren læser butik og gebyrer fra din kurv.
+
+**3. Ændringer af kurven.** De er slået fra som standard. Vil du lade agenten sætte antal i kurven, sæt `SHOPPING_ALLOW_CART_WRITES=1` i serverens miljø (se nedenfor). Den kan stadig aldrig bestille eller betale.
+
+**4. Tilføj til din MCP-klient.** Claude Code:
+
+```sh
+claude mcp add shopping -- uv run --directory /sti/til/shopping-mcp shopping-mcp
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
@@ -49,14 +57,19 @@ Claude Desktop (`claude_desktop_config.json`):
 ```json
 {
   "mcpServers": {
-    "handle": {
-      "command": "uvx",
-      "args": ["handle-mcp@latest"]
+    "shopping": {
+      "command": "uv",
+      "args": ["run", "--directory", "/sti/til/shopping-mcp", "shopping-mcp"],
+      "env": { "SHOPPING_ALLOW_CART_WRITES": "1" }
     }
   }
 }
 ```
 
-**Updates.** `@latest` runs the newest release from PyPI at each start, so store fixes reach you by themselves. Want to choose when to update? Put a version instead of `latest` in every command, e.g. `handle-mcp@1.5.2`, and change it when you want ([ADR 0008](adr/0008-install-the-latest-release.md)).
+Fjern `env`, hvis agenten kun skal læse.
 
-Then ask: *"We have 4,000 kr a month for food. Plan this week's meals."* The first time it asks who eats, what you like and which store. Open the store's website to check the cart, choose a time and pay.
+**Opdateringer.** Hent nye ændringer med `git pull` og kør `uv sync` igen.
+
+Spørg så: *"Vi har 4.000 kr. til mad om måneden. Lav ugens madplan."* Første gang spørger agenten, hvem der spiser, hvad I kan lide og hvilken butik. Åbn butikkens hjemmeside for at tjekke kurven, vælge tid og betale.
+
+**Demo-kilder.** `SHOPPING_ENABLE_DEMO_PROVIDERS=1` tilføjer syntetiske kilder (`demo-a`, `demo-b`, `demo-orders`, `demo-down`) til `list_providers`, `search_offers` og `compare_offers_basket`. De bruger intet netværk og ingen rigtige butikker.
