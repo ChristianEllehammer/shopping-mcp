@@ -300,7 +300,9 @@ async def test_legacy_provider_set_quantities_refuses_directly_while_cart_writes
 
     class Store:
         name = "fake"
-        calls: list = []
+
+        def __init__(self):
+            self.calls = []
 
         async def set_quantities(self, items):
             self.calls.append(items)

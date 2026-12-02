@@ -14,6 +14,7 @@ from decimal import Decimal
 from typing import Any
 
 from shopping_mcp import stores as registry
+from shopping_mcp.contract import guards
 from shopping_mcp.contract.model import (
     Condition,
     DeliveryTerms,
@@ -25,7 +26,6 @@ from shopping_mcp.contract.model import (
     OrderSummary,
     Provenance,
 )
-from shopping_mcp.contract import guards
 from shopping_mcp.contract.provider import Provider
 from shopping_mcp.contract.states import (
     Availability,
@@ -156,7 +156,9 @@ class LegacyProvider(Provider):
         return await self._run(lambda: self.store.orders(limit), convert)
 
     async def set_quantities(self, items: dict[str, int]) -> Outcome[dict[str, int]]:
-        if not guards.cart_writes_enabled():  # the gate sits here too, not only in guards.cart_write
+        if (
+            not guards.cart_writes_enabled()
+        ):  # the gate sits here too, not only in guards.cart_write
             return Outcome.unavailable(guards.OFF_TEXT)
 
         def convert(results: list[Any]) -> dict[str, int]:
