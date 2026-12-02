@@ -92,7 +92,7 @@
  },
  {
   "name": "compare_basket",
-  "description": "Pris en indkøbsliste i hver butik, fx [\"2 x letmælk 1 l\", \"rugbrød\", \"æg 10 stk\"]. Skriv den\nmængde, du skal bruge (\"fior di latte 300 g\"), ikke en pakkestørrelse. Giver pr. vare et\nforeslået produkt og op til 5 \"candidates\" (forslaget først, en øko når den findes) med prisen\nfor mængden og flag: name_match, size_fits, prepared (pålæg, røget, paneret), processed\n(frost/konserves), blend, oeko. Forslaget er et gæt efter ordregler: vælg den kandidat, der\npasser til brugeren, og spørg, når \"sure\" er false, eller ingen passer (search_products finder\nflere). Ukendte fakta og falske flag udelades. Også total inkl. gebyrer og om minimumskøb er\nopfyldt. Kun læsning: brug set_cart_quantities med de valgte id'er bagefter. Bemærk: den\nsammenligner kun varer, alle butikker har, og kalder en butik billigst på dem; til en streng\nsammenligning, hvor ukendte priser og ufuldstændige kurve aldrig rangeres, brug\ncompare_offers_basket.",
+  "description": "Pris en indkøbsliste i hver butik, fx [\"2 x letmælk 1 l\", \"rugbrød\", \"æg 10 stk\"].\nMængder, enhedspriser, flerkøb og tilbudsgrænser bruges til at foreslå varer og op til fem\ncandidates med flag for navn, størrelse og tilberedning. Ord alene er en mulig erstatning,\naldrig et eksakt match. Tjek forslagene. Kun komplette kurve med kendt pris, fragt og lager\nrangeres; gæt uden navnematch medregnes ikke. Ukendt vises med årsag, aldrig som 0.\nMinimumskøb og leveringsnoter vises, når de kendes. Kun læsning.",
   "inputSchema": {
    "properties": {
     "items": {

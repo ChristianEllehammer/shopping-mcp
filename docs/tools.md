@@ -35,3 +35,34 @@ Hvad den **aldrig** kan gøre: bestille, betale, læse betalingskort, vælge lev
 
 
 Felter i hver kandidat fra `compare_basket`: [skills.md](skills.md).
+
+
+### compare_basket og kildekontrakten
+
+Fra issue #2 bruger `compare_basket(items, stores?)` kildekontrakten i ADR 0020.
+Navn, argumenter og standardvalget af dagligvarebutikker er bevaret. `stores` kan også vælge
+registrerede demo-kilder, når de er aktiveret.
+
+Bevidste forskelle fra den tidligere sammenligning:
+
+- `cheapest`, `ranked` og `comparable_totals` omfatter kun hele, komplette kurve med kendt
+  total og lagerstatus. Der sammenlignes ikke længere på den fælles delmængde af varer.
+  En enkelt komplet kurv kan derfor være den eneste rangerede kurv.
+- Manglende varer, udsolgte varer og søgegæt uden navnematch gør kurven ufuldstændig.
+  Kandidater fra søgegæt vises stadig til vurdering, men tæller ikke med i totalen.
+  `products_total` og `total` er da `{"unknown": true, "reason": ...}`. `minimum_met`
+  er `null`, når varetotalen er ukendt. `missing` og `unmatched` forklarer manglende match.
+- Ordmatch vises som `status: "substitute"`, aldrig som eksakte match. `sure` er fortsat
+  dagligvarereglens vurdering af navn og størrelse, ikke bevis for samme vareidentitet.
+  Streng identifikation med GTIN eller MPN plus mærke findes i `compare_offers_basket`.
+- Pris, fragt eller lager, som en kilde ikke oplyser, forbliver ukendt. En kurv med ukendt
+  lagerstatus kan være `complete: true`, men rangeres ikke. Kilder med fejl eller manglende
+  adgang vises med kontraktens status og årsag. REMA 1000s offentlige afhentningsnoter og
+  vilkår kræver fortsat ikke login; evnegruppen er rettet til at afspejle det. Tider, som
+  kræver login, og ukendte gebyrer forbliver ukendte.
+
+Dagligvarernes pakkeantal, enhedsprisvalg, flerkøb, tilbudsgrænser og pris efter tilbuddets
+udløb på leveringsdagen er bevaret. Leveringsgebyr, øvrige gebyrer, minimumskøb og noter om
+hjemlevering eller afhentning følger med gennem kontrakten. Ukendt leveringsgebyr bliver
+ikke til gratis levering. Forslag fra ordregler regnes fortsat som mulige erstatninger, der
+skal vurderes af brugeren. Ingen skrivning til kurv, bestilling eller betaling er tilføjet.

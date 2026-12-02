@@ -34,7 +34,7 @@ CALLS = [
 ]
 # The contract tools read named fields into their own model: personal data never gets in, so
 # there is nothing to redact. They must still never show it.
-CONTRACT_TOOLS = {"list_providers", "search_offers", "compare_offers_basket"}
+CONTRACT_TOOLS = {"list_providers", "search_offers", "compare_offers_basket", "compare_basket"}
 
 
 def _secrets(value):

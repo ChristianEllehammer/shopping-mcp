@@ -79,6 +79,13 @@ def build(
     allow_substitutes: bool = False,
 ) -> ProviderBasket:
     lines = [pick(w, o, allow_substitutes) for w, o in zip(wanted, offers, strict=True)]
+    return from_lines(provider, lines, terms)
+
+
+def from_lines(
+    provider: str, lines: list[BasketLine], terms: DeliveryTerms | None = None
+) -> ProviderBasket:
+    """Apply the same completeness and cost rules to pre-priced grocery lines."""
     found = [ln for ln in lines if ln.offer is not None]
     missing = [ln.wanted.text for ln in lines if ln.offer is None]
     unknowns: list[str] = []
@@ -119,8 +126,14 @@ def _shipping(
     if terms is not None:
         free = terms.free_shipping_from
         if free is not None and is_known(items_total) and items_total >= free:
-            return Decimal(0)
-        return terms.shipping_cost
+            shipping = Decimal(0)
+        else:
+            shipping = terms.shipping_cost
+        return (
+            shipping + sum(terms.other_fees.values(), Decimal(0))
+            if is_known(shipping)
+            else shipping
+        )
     costs = [ln.offer.shipping_cost for ln in found]
     if costs and all(is_known(c) for c in costs):
         return max(costs)

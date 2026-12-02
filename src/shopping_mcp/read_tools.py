@@ -4,6 +4,7 @@ They register on app.mcp. Nothing here writes.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -21,11 +22,16 @@ from shopping_mcp.app import (
     StoreNames,
     _call,
     _each,
+    _error_text,
     _names,
     _out,
     _persons,
     _tool,
 )
+from shopping_mcp.contract import basket, grocery_basket
+from shopping_mcp.contract import registry as providers
+from shopping_mcp.contract.serialize import plain
+from shopping_mcp.contract.states import Outcome
 from shopping_mcp.stores import OFFER_CATEGORIES
 
 
@@ -232,21 +238,43 @@ async def compare_basket(
     ],
     stores: StoreNames = None,
 ) -> dict:
-    """Pris en indkøbsliste i hver butik, fx ["2 x letmælk 1 l", "rugbrød", "æg 10 stk"]. Skriv den
-    mængde, du skal bruge ("fior di latte 300 g"), ikke en pakkestørrelse. Giver pr. vare et
-    foreslået produkt og op til 5 "candidates" (forslaget først, en øko når den findes) med prisen
-    for mængden og flag: name_match, size_fits, prepared (pålæg, røget, paneret), processed
-    (frost/konserves), blend, oeko. Forslaget er et gæt efter ordregler: vælg den kandidat, der
-    passer til brugeren, og spørg, når "sure" er false, eller ingen passer (search_products finder
-    flere). Ukendte fakta og falske flag udelades. Også total inkl. gebyrer og om minimumskøb er
-    opfyldt. Kun læsning: brug set_cart_quantities med de valgte id'er bagefter. Bemærk: den
-    sammenligner kun varer, alle butikker har, og kalder en butik billigst på dem; til en streng
-    sammenligning, hvor ukendte priser og ufuldstændige kurve aldrig rangeres, brug
-    compare_offers_basket."""
+    """Pris en indkøbsliste i hver butik, fx ["2 x letmælk 1 l", "rugbrød", "æg 10 stk"].
+    Mængder, enhedspriser, flerkøb og tilbudsgrænser bruges til at foreslå varer og op til fem
+    candidates med flag for navn, størrelse og tilberedning. Ord alene er en mulig erstatning,
+    aldrig et eksakt match. Tjek forslagene. Kun komplette kurve med kendt pris, fragt og lager
+    rangeres; gæt uden navnematch medregnes ikke. Ukendt vises med årsag, aldrig som 0.
+    Minimumskøb og leveringsnoter vises, når de kendes. Kun læsning."""
     items = [i.strip() for i in items if i.strip()]
     if not items:
         raise ToolError("Indkøbslisten er tom.")
     if len(items) > MAX_ITEMS:
         raise ToolError(f"Højst {MAX_ITEMS} varer pr. liste.")
-    quotes = await _each(_names(stores), lambda s: compare.quote(s, items))
-    return _out({"stores": quotes, **compare.verdict(quotes)})
+    names = stores or _names(None)
+    available = providers.all_providers()
+    unknown = [n for n in names if n not in available]
+    if unknown:
+        raise ToolError(f"Ukendt butik: {', '.join(unknown)}.")
+    results = await asyncio.gather(
+        *(grocery_basket.quote(available[n], items) for n in names), return_exceptions=True
+    )
+    quotes, baskets = {}, []
+    for name, result in zip(names, results, strict=True):
+        if isinstance(result, BaseException):
+            result = Outcome.unavailable(_error_text(name, result))
+        if isinstance(result, Outcome):
+            quotes[name] = {**plain(result), "error": result.reason}
+        else:
+            strict, quotes[name] = result
+            baskets.append(strict)
+    verdict = basket.compare(baskets)
+    return _out(
+        plain(
+            {
+                "stores": quotes,
+                "cheapest": verdict.cheapest_complete,
+                "ranked": verdict.ranked,
+                "comparable_totals": {n: verdict.baskets[n].total for n in verdict.ranked},
+                "summary": verdict.summary,
+            }
+        )
+    )
