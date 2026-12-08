@@ -212,7 +212,9 @@ def test_the_provider_contract_has_no_checkout_payment_or_raw_http_operation():
         "grocery",
     }
     assert OPERATIONS[Capability.CART_WRITES] == ("set_quantities",)  # the one write
-    for cls in (Provider, FakeProvider, LegacyProvider):
+    from shopping_mcp.stores.klarna_app import KlarnaAppProvider
+
+    for cls in (Provider, FakeProvider, LegacyProvider, KlarnaAppProvider):
         public = {n for n in vars(cls) if not n.startswith("_") and callable(vars(cls)[n])}
         assert public <= METHODS | {"capabilities"}, (cls.__name__, public - METHODS)
 

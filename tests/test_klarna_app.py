@@ -244,3 +244,48 @@ async def test_non_https_base_is_unavailable():
 
 def test_the_fixture_is_labelled_synthetic():
     assert "SYNTETISK" in load()["_comment"]
+
+
+# --- registry gating and the existing read-only tools -------------------------------------
+
+
+async def _call(tool, args):
+    import json
+
+    from mcp import Client
+
+    from shopping_mcp import server
+
+    async with Client(server.mcp, mode="legacy") as client:
+        result = await client.call_tool(tool, args)
+    assert not result.is_error, result
+    return json.loads("".join(c.text for c in result.content if c.type == "text"))
+
+
+async def test_the_provider_is_off_unless_the_token_is_set(monkeypatch):
+    monkeypatch.delenv("SHOPPING_KLARNA_APP_TOKEN", raising=False)
+    assert "klarna-app" not in (await _call("list_providers", {}))["providers"]
+
+
+async def test_with_a_token_it_flows_through_the_existing_tools(monkeypatch):
+    from shopping_mcp.contract import registry
+
+    monkeypatch.setenv("SHOPPING_KLARNA_APP_TOKEN", TOKEN)
+    monkeypatch.setattr(registry, "_klarna_cache", {TOKEN: make()})  # no real client, no network
+    listed = (await _call("list_providers", {}))["providers"]["klarna-app"]
+    assert listed["capabilities"]["catalog_search"]["status"] == "supported"
+    assert listed["capabilities"]["exact_lookup"]["status"] == "unsupported"
+    out = await _call("search_offers", {"query": "Palm", "providers": ["klarna-app"]})
+    offers = out["klarna-app"]["value"]
+    assert offers and offers[0]["provenance"]["source"] == "partner-api"
+    assert TOKEN not in str(out)
+    basket = await _call(
+        "compare_offers_basket",
+        {
+            "items": [{"text": "MX Palm Rest", "brand": "Logitech", "gtin": "02000000000657"}],
+            "providers": ["klarna-app"],
+        },
+    )
+    line = basket["comparison"]["baskets"]["klarna-app"]["lines"][0]
+    assert line["status"] == "exact"  # the gtin14 from search matches the EAN-13 the human gave
+    assert basket["comparison"]["cheapest_complete"] == "klarna-app"  # known price and shipping
