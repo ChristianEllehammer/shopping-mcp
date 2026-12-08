@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from shopping_mcp.contract.model import Attribute, Condition, Offer, Wanted
+from shopping_mcp.contract.model import Attribute, Component, Condition, Offer, Wanted
 
 
 class MatchKind(StrEnum):
@@ -64,8 +64,52 @@ def _conflict(a: tuple[Attribute, ...], b: tuple[Attribute, ...]) -> str | None:
     return None
 
 
+def _component_key(c: Component) -> tuple:
+    gtin = c.gtin if valid_gtin(c.gtin) else None
+    return (gtin, None if gtin else _mpn(c.mpn), c.quantity)
+
+
+def same_contents(a: tuple[Component, ...], b: tuple[Component, ...]) -> bool | None:
+    """Do two bundles hold the same parts? True/False when every part is known by a number,
+    None when a part is known by name only (unverified contents)."""
+    if not all(c.verified for c in (*a, *b)):
+        return None
+    return sorted(map(_component_key, a), key=str) == sorted(map(_component_key, b), key=str)
+
+
+def _bundle_gate(wanted: Wanted, offer: Offer) -> MatchResult | tuple[str, ...] | None:
+    """A bundle is never the single part, nor another bundle (docs/adr/0021).
+
+    Returns a NONE result to stop, a tuple of notes to carry on with (unverified contents), or
+    None when neither side is a bundle."""
+    want_bundle, have_bundle = bool(wanted.components), offer.identity.is_bundle
+    if not (want_bundle or have_bundle):
+        return None
+    same_number = (
+        valid_gtin(wanted.gtin)
+        and valid_gtin(offer.ids.gtin)
+        and wanted.gtin.zfill(14) == offer.ids.gtin.zfill(14)
+    )
+    if want_bundle != have_bundle:
+        if same_number and len({g.zfill(14) for g in offer.ids.gtins}) == 1:
+            return ()  # asked for this very GTIN: the number settles it
+        what = "en kombipakke" if have_bundle else "en enkelt vare"
+        return MatchResult(MatchKind.NONE, (f"Tilbuddet er {what}, ikke det ønskede.",))
+    same = same_contents(wanted.components, offer.identity.components)
+    if same is False:
+        return MatchResult(MatchKind.NONE, ("Kombipakken har et andet indhold.",))
+    if same is None:
+        return ("Kombipakkens indhold er uverificeret: kun navne, ingen numre.",)
+    return ()
+
+
 def match(wanted: Wanted, offer: Offer) -> MatchResult:
     ids, notes = offer.ids, []
+    gate = _bundle_gate(wanted, offer)
+    if isinstance(gate, MatchResult):
+        return gate
+    unverified = bool(gate)
+    notes.extend(gate or ())
     condition_differs = (
         wanted.condition is not Condition.UNKNOWN and offer.condition is not wanted.condition
     )
@@ -76,10 +120,10 @@ def match(wanted: Wanted, offer: Offer) -> MatchResult:
 
     # 1. A number settles it, but only an unambiguous, valid one.
     if valid_gtin(wanted.gtin) and valid_gtin(ids.gtin):
-        if len(ids.gtins) > 1:
+        if len({g.zfill(14) for g in ids.gtins}) > 1:
             notes.append("Tilbuddet har flere EAN-numre: identiteten er ikke sikker.")
-        elif wanted.gtin == ids.gtin:
-            return _exact_or_substitute(notes, condition_differs)
+        elif wanted.gtin.zfill(14) == ids.gtin.zfill(14):  # EAN-13 and gtin14 are the same code
+            return _exact_or_substitute(notes, condition_differs or unverified)
         else:
             notes.append("EAN er forskelligt: en anden pakning eller en anden vare.")
     elif wanted.gtin and not valid_gtin(wanted.gtin):
@@ -91,7 +135,7 @@ def match(wanted: Wanted, offer: Offer) -> MatchResult:
     brand = bool(wanted.brand) and _norm(wanted.brand) == _norm(offer.identity.brand)
     gtin_clash = any("EAN er forskelligt" in n or "flere EAN" in n for n in notes)
     if _mpn(wanted.mpn) and _mpn(wanted.mpn) == _mpn(ids.mpn) and brand and not gtin_clash:
-        return _exact_or_substitute(notes, condition_differs)
+        return _exact_or_substitute(notes, condition_differs or unverified)
 
     # 3. Words: at most a candidate.
     if wanted.brand and offer.identity.brand and not brand:
