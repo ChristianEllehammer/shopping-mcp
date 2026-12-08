@@ -21,6 +21,10 @@ class AltLine:
     offer: Offer | None  # None: nothing found for it
     quantity: int = 1
 
+    def __post_init__(self) -> None:
+        if self.quantity <= 0:
+            raise ValueError("Antal skal være mindst 1.")
+
 
 @dataclass(frozen=True)
 class Alternative:

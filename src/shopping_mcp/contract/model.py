@@ -69,7 +69,9 @@ class Component:
     @property
     def verified(self) -> bool:
         """Known by a number. A name alone proves nothing about the contents (docs/adr/0021)."""
-        return bool(self.gtin or self.mpn)
+        from shopping_mcp.contract.matching import valid_gtin  # matching imports this module
+
+        return valid_gtin(self.gtin) or bool(self.mpn and self.mpn.strip())
 
 
 @dataclass(frozen=True)

@@ -21,7 +21,7 @@ import asyncio
 import logging
 import os
 from datetime import UTC, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 import httpx
@@ -81,22 +81,28 @@ def _dig(raw: Any, *path: str) -> Any:
     return raw
 
 
-def _money(raw: Any, currency: str, what: str) -> Decimal | Unknown:
-    """A Price object. Docs call the number `value`, the OpenAPI file `amount`: take either."""
+def _text(value: Any) -> str | None:
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def _money(raw: Any, currency: str, what: str, allow_zero: bool = False) -> Decimal | Unknown:
+    """A Price object, two decimals (ADR 0002). Docs call the number `value`, the OpenAPI file
+    `amount`: take either. A missing or other currency is unknown; a price of 0 is unknown
+    (only a shipping charge may be an explicit 0)."""
     if not isinstance(raw, dict):
         return Unknown(f"{what} er ikke oplyst.")
     text = raw.get("value", raw.get("amount"))
     if text in (None, ""):
         return Unknown(f"{what} er ikke oplyst.")
-    if raw.get("currency") not in (None, currency):
-        return Unknown(f"{what} er i en anden valuta ({raw.get('currency')}).")
+    if raw.get("currency") != currency:
+        return Unknown(f"{what} har ingen eller en anden valuta ({raw.get('currency')}).")
     try:
         value = Decimal(str(text))
     except InvalidOperation:
         return Unknown(f"{what} kunne ikke læses.")
-    if not value.is_finite() or value < 0:
+    if not value.is_finite() or value < 0 or (value == 0 and not allow_zero):
         return Unknown(f"{what} kunne ikke læses.")
-    return value
+    return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 class KlarnaAppProvider(Provider):
@@ -146,6 +152,9 @@ class KlarnaAppProvider(Provider):
     def _redact(self, text: str) -> str:
         return text.replace(self._token, "***") if self._token else text
 
+    def _down(self, text: str) -> Outcome[Any]:
+        return Outcome.unavailable(self._redact(text))
+
     async def _get(self, path: str, params: dict[str, Any]) -> Outcome[Any]:
         url = f"{self._base}{path.format(market=self._market)}"
         headers = {
@@ -159,18 +168,16 @@ class KlarnaAppProvider(Provider):
                 resp = await self._client.get(url, params=params, headers=headers)
             except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError) as exc:
                 if attempt == RETRIES:
-                    return Outcome.unavailable(f"Klarna APP svarer ikke ({type(exc).__name__}).")
+                    return self._down(f"Klarna APP svarer ikke ({type(exc).__name__}).")
             except httpx.HTTPError as exc:
-                return Outcome.unavailable(f"Kan ikke nå Klarna APP ({type(exc).__name__}).")
+                return self._down(f"Kan ikke nå Klarna APP ({type(exc).__name__}).")
             else:
                 if resp.status_code == 429:
-                    return Outcome.unavailable(self._rate_limited(resp))
+                    return self._down(self._rate_limited(resp))
                 if resp.status_code < 500:
                     break
                 if attempt == RETRIES:
-                    return Outcome.unavailable(
-                        f"Klarna APP svarer {resp.status_code}. Prøv igen senere."
-                    )
+                    return self._down(f"Klarna APP svarer {resp.status_code}. Prøv igen senere.")
             await self._sleep(0.5 * 2**attempt)
         return self._read(resp)
 
@@ -187,13 +194,13 @@ class KlarnaAppProvider(Provider):
                 "Klarna APP afviste tokenet (403). Tjek tokenet og dets område."
             )
         if 300 <= code < 400:
-            return Outcome.unavailable("Klarna APP svarede med en omdirigering: ikke fulgt.")
+            return self._down("Klarna APP svarede med en omdirigering: ikke fulgt.")
         if code != 200:
-            return Outcome.unavailable(self._redact(f"Klarna APP svarer {code}."))
+            return self._down(f"Klarna APP svarer {code}.")
         try:
             return Outcome.ok(resp.json())
         except ValueError:
-            return Outcome.unavailable("Klarna APP svarede ikke med læsbar JSON.")
+            return self._down("Klarna APP svarede ikke med læsbar JSON.")
 
     # --- capabilities: search and offers ------------------------------------------------
 
@@ -222,7 +229,8 @@ class KlarnaAppProvider(Provider):
         return await self.search(category, limit)
 
     async def _with_offers(self, products: list[dict]) -> Outcome[list[Offer]]:
-        ids = [p["productIdentifier"] for p in products if p.get("productIdentifier")]
+        products = [p for p in products if _text(p.get("productIdentifier"))]
+        ids = [p["productIdentifier"] for p in products]
         listings: dict[str, dict] = {}
         for start in range(0, len(ids), MAX_IDS):
             batch = ids[start : start + MAX_IDS]
@@ -233,14 +241,12 @@ class KlarnaAppProvider(Provider):
                 return Outcome(got.availability, None, got.reason)
             for listing in _dig(got.value, "productListings") or []:
                 key = _dig(listing, "product", "productIdentifier")
-                if key:
+                if _text(key):
                     listings[key] = listing
         seen = self._now()
         out: list[Offer] = []
         for product in products:
-            key = product.get("productIdentifier")
-            if not key:
-                continue
+            key = product["productIdentifier"]
             listing = listings.get(key)
             merged = {**product, **(_dig(listing, "product") or {})} if listing else product
             raw_offers = [o for o in (_dig(listing, "offers") or []) if isinstance(o, dict)]
@@ -249,7 +255,7 @@ class KlarnaAppProvider(Provider):
             if not raw_offers:
                 out.append(self._offer(merged, {}, key, seen))
             for i, raw in enumerate(raw_offers):
-                sku = _dig(raw, "merchant", "merchantProductSku")
+                sku = _text(_dig(raw, "merchant", "merchantProductSku"))
                 out.append(self._offer(merged, raw, f"{key}:{sku or i}", seen))
         return Outcome.ok(out)
 
@@ -257,16 +263,18 @@ class KlarnaAppProvider(Provider):
 
     def _offer(self, product: dict, raw: dict, offer_id: str, seen: datetime) -> Offer:
         currency = self.market.currency
-        gtins = [g for g in (product.get("gtin14s") or []) if isinstance(g, str) and g]
+        raw_gtins = product.get("gtin14s")
+        gtins = [g for g in raw_gtins if _text(g)] if isinstance(raw_gtins, list) else []
         own = raw.get("gtin14")
-        if isinstance(own, str) and own:
+        if _text(own):
             ids = Identifiers(gtin=own)
         elif gtins:
             ids = Identifiers(gtin=gtins[0], other_gtins=tuple(gtins[1:]))  # several: ambiguous
         else:
             ids = Identifiers()
         merchant = raw.get("merchant") if isinstance(raw.get("merchant"), dict) else {}
-        url = raw.get("offerUrl") or product.get("klarnaProductPageUrl")
+        brand = product.get("brand") if isinstance(product.get("brand"), dict) else {}
+        url = _text(raw.get("offerUrl")) or _text(product.get("klarnaProductPageUrl"))
         price = _money(raw.get("price"), currency, "Pris")
         status = raw.get("stockStatus")
         if status in _STOCK:
@@ -284,8 +292,8 @@ class KlarnaAppProvider(Provider):
             provider=NAME,
             offer_id=offer_id,
             identity=Identity(
-                name=str(product.get("name") or offer_id),
-                brand=_dig(product, "brand", "name"),
+                name=_text(product.get("name")) or offer_id,
+                brand=_text(brand.get("name")),
                 ids=ids,
             ),
             price=price,
@@ -293,9 +301,9 @@ class KlarnaAppProvider(Provider):
             condition=Condition(_CONDITIONS.get(cond, "unknown")),
             market=self.market,
             in_stock=in_stock,
-            shipping_cost=_money(raw.get("shippingCost"), currency, "Fragt"),
+            shipping_cost=_money(raw.get("shippingCost"), currency, "Fragt", allow_zero=True),
             delivery_days=delivery,
             url=url,
-            merchant=merchant.get("merchantName") or merchant.get("id"),
+            merchant=_text(merchant.get("merchantName")) or _text(merchant.get("id")),
             shipping_scope=ShippingScope.UNSTATED,
         )

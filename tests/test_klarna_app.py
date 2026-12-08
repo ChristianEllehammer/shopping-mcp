@@ -289,3 +289,41 @@ async def test_with_a_token_it_flows_through_the_existing_tools(monkeypatch):
     line = basket["comparison"]["baskets"]["klarna-app"]["lines"][0]
     assert line["status"] == "exact"  # the gtin14 from search matches the EAN-13 the human gave
     assert basket["comparison"]["cheapest_complete"] == "klarna-app"  # known price and shipping
+
+
+def test_money_needs_a_currency_rejects_a_zero_price_and_keeps_two_decimals():
+    from shopping_mcp.stores.klarna_app import _money
+
+    assert isinstance(_money({"value": "10.00"}, "DKK", "Pris"), Unknown)  # no currency
+    assert isinstance(_money({"value": "0", "currency": "DKK"}, "DKK", "Pris"), Unknown)
+    assert _money({"value": "0", "currency": "DKK"}, "DKK", "Fragt", allow_zero=True) == 0
+    assert _money({"value": "10.005", "currency": "DKK"}, "DKK", "Pris") == Decimal("10.01")
+    assert str(_money({"amount": "7", "currency": "DKK"}, "DKK", "Pris")) == "7.00"
+    assert isinstance(_money({"value": "NaN", "currency": "DKK"}, "DKK", "Pris"), Unknown)
+
+
+async def test_malformed_payloads_are_skipped_or_unknown_not_crashes():
+    fake = FakeKlarna()
+    base = fake.data["products"][0]
+    fake.data["products"] = [
+        {"product": {**base["product"], "productIdentifier": 42}, "offers": []},  # not a str
+        {
+            "product": {
+                **base["product"],
+                "gtin14s": "02000000000619",  # a string, not a list
+                "brand": {"name": 7},
+                "name": "Rod",
+            },
+            "offers": [
+                {**base["offers"][0], "merchant": {"merchantName": ["x"], "id": 5}, "gtin14": 9}
+            ],
+        },
+    ]
+    got = (await make(fake).search("Rod", 5)).value
+    assert len(got) == 1  # the row with a non-string id is skipped
+    o = got[0]
+    assert o.identity.brand is None and o.merchant is None
+    assert len(o.ids.gtins) == 0  # no per-character gtins
+    fake.data["products"][1]["product"]["gtin14s"] = ["02000000000619", 5, None, ""]
+    fake.data["products"][1]["offers"][0].pop("gtin14")
+    assert (await make(fake).search("Rod", 5)).value[0].ids.gtins == {"02000000000619"}

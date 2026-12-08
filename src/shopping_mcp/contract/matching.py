@@ -65,8 +65,9 @@ def _conflict(a: tuple[Attribute, ...], b: tuple[Attribute, ...]) -> str | None:
 
 
 def _component_key(c: Component) -> tuple:
-    gtin = c.gtin if valid_gtin(c.gtin) else None
-    return (gtin, None if gtin else _mpn(c.mpn), c.quantity)
+    if valid_gtin(c.gtin):
+        return (c.gtin.zfill(14), None, c.quantity)
+    return (None, _mpn(c.mpn), c.quantity)
 
 
 def same_contents(a: tuple[Component, ...], b: tuple[Component, ...]) -> bool | None:

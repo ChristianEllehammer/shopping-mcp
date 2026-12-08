@@ -181,3 +181,29 @@ def test_components_have_defaults_and_a_bundle_flag():
     now = datetime(2026, 1, 1, tzinfo=UTC)
     off = Offer("p", "1", Identity("x", ids=Identifiers()), D(1), Provenance("p", "f", now))
     assert off.merchant is None and off.shipping_scope is ShippingScope.UNSTATED
+
+
+async def test_malformed_gtins_never_make_bundle_contents_verified_or_equal():
+    c = await catalog()
+    junk_a = (Component(gtin="123"), Component(gtin=G[2]))
+    junk_b = (Component(gtin="456"), Component(gtin=G[2]))
+    assert not Component(gtin="123").verified
+    assert Component(gtin="123", mpn="M1").verified and Component(gtin=G[3]).verified
+    from shopping_mcp.contract.matching import same_contents
+
+    assert same_contents(junk_a, junk_b) is None  # unverified, never "same"
+    offer = with_components(c["A-COMBO"], junk_a)
+    got = match(_wanted("c", offer.ids.gtin, components=junk_b), offer)
+    assert got.kind is MatchKind.SUBSTITUTABLE and "uverificeret" in " ".join(got.reasons)
+    # a valid gtin compares across EAN-13 and gtin14; an invalid gtin with an mpn falls back to it
+    assert same_contents((Component(gtin=G[3][1:]),), (Component(gtin=G[3]),)) is True
+    assert same_contents((Component(gtin="1", mpn="a b"),), (Component(gtin="2", mpn="AB"),))
+    assert same_contents((Component(gtin="1", mpn="A"),), (Component(gtin="2", mpn="B"),)) is False
+
+
+def test_alternative_lines_reject_a_quantity_of_zero_or_less():
+    import pytest
+
+    for q in (0, -1):
+        with pytest.raises(ValueError):
+            AltLine("x", None, q)
