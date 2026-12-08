@@ -1,0 +1,301 @@
+"""Klarna's Agentic Product Protocol (APP, Pricerunner's partner API) as a read-only provider.
+
+Official, partner-gated: every request needs a `tokenId` from Klarna's onboarding. Without the
+token the provider says `needs_authorization` and never calls out. It is built strictly against
+the published OpenAPI file and docs, and tested only against synthetic fixtures.
+
+What it maps: product search (v2) and product listings (the offers per merchant). What APP does
+not have, and so this does not: a GTIN query (exact matching uses the `gtin14` that comes back),
+price history, alerts, delivery terms, orders or a cart. Every field is optional on our side: a
+missing price, shipping, stock or delivery time becomes `Unknown`, never 0 or "in stock".
+The provider is stateless: no storage and no scheduling (docs/adr/0021).
+
+Configuration (environment):
+  SHOPPING_KLARNA_APP_TOKEN   the tokenId. Never logged, redacted from every error.
+  SHOPPING_KLARNA_APP_BASE    default https://api.pricerunner.com
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+import httpx
+
+from shopping_mcp.contract.model import (
+    Condition,
+    Identifiers,
+    Identity,
+    Market,
+    Offer,
+    Provenance,
+    ShippingScope,
+)
+from shopping_mcp.contract.provider import Provider
+from shopping_mcp.contract.states import (
+    Availability,
+    Capability,
+    CapabilityStatus,
+    Outcome,
+    Unknown,
+)
+
+logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO logs full URLs
+
+TOKEN_ENV = "SHOPPING_KLARNA_APP_TOKEN"
+BASE_ENV = "SHOPPING_KLARNA_APP_BASE"
+DEFAULT_BASE = "https://api.pricerunner.com"
+USER_AGENT = "shopping-mcp (+https://github.com/ChristianEllehammer/shopping-mcp; klarna-app)"
+NAME = "klarna-app"
+MAX_IDS = 50  # product identifiers per listings call (APP: more is a 400)
+MAX_QUERY = 100  # characters; longer queries degrade results
+MAX_PRODUCTS = 100
+RETRIES = 2  # extra attempts on timeouts, network errors and 5xx
+CURRENCIES = {"DK": "DKK", "SE": "SEK", "NO": "NOK"}
+
+NEEDS_TOKEN = (
+    "Klarna APP kræver et adgangstoken fra Klarnas onboarding. "
+    f"Sæt {TOKEN_ENV}, når du har fået det."
+)
+NO_GTIN_QUERY = (
+    "Klarna APP kan ikke slå op på EAN. Eksakte match bruger de gtin14, som søgningen returnerer."
+)
+
+_STOCK = {"IN_STOCK": True, "OUT_OF_STOCK": False}
+_CONDITIONS = {"NEW": "new", "USED": "used", "REFURBISHED": "refurbished"}
+
+
+def token_from_env() -> str | None:
+    return os.environ.get(TOKEN_ENV, "").strip() or None
+
+
+def _dig(raw: Any, *path: str) -> Any:
+    for key in path:
+        if not isinstance(raw, dict):
+            return None
+        raw = raw.get(key)
+    return raw
+
+
+def _money(raw: Any, currency: str, what: str) -> Decimal | Unknown:
+    """A Price object. Docs call the number `value`, the OpenAPI file `amount`: take either."""
+    if not isinstance(raw, dict):
+        return Unknown(f"{what} er ikke oplyst.")
+    text = raw.get("value", raw.get("amount"))
+    if text in (None, ""):
+        return Unknown(f"{what} er ikke oplyst.")
+    if raw.get("currency") not in (None, currency):
+        return Unknown(f"{what} er i en anden valuta ({raw.get('currency')}).")
+    try:
+        value = Decimal(str(text))
+    except InvalidOperation:
+        return Unknown(f"{what} kunne ikke læses.")
+    if not value.is_finite() or value < 0:
+        return Unknown(f"{what} kunne ikke læses.")
+    return value
+
+
+class KlarnaAppProvider(Provider):
+    name = NAME
+    label = "Klarna APP (Pricerunner)"
+
+    def __init__(
+        self,
+        token: str | None = None,
+        base: str | None = None,
+        market: str = "DK",
+        client: httpx.AsyncClient | None = None,
+        now=lambda: datetime.now(UTC),
+        sleep=asyncio.sleep,
+    ) -> None:
+        self._token = token if token is not None else token_from_env()
+        self._base = (base or os.environ.get(BASE_ENV) or DEFAULT_BASE).strip().rstrip("/")
+        self._market = market.upper()
+        self.market = Market(self._market, CURRENCIES.get(self._market, "EUR"), True)
+        self._client = client or httpx.AsyncClient(timeout=20, follow_redirects=False)
+        self._now, self._sleep = now, sleep
+
+    def __repr__(self) -> str:
+        return f"KlarnaAppProvider(base={self._base!r}, market={self._market!r}, token=***)"
+
+    # --- capabilities -------------------------------------------------------------------
+
+    def _problem(self) -> CapabilityStatus | None:
+        if not self._token:
+            return CapabilityStatus(Availability.NEEDS_AUTHORIZATION, NEEDS_TOKEN)
+        if not self._base.startswith("https://"):
+            return CapabilityStatus(
+                Availability.UNAVAILABLE, f"{BASE_ENV} skal være en https-adresse."
+            )
+        return None
+
+    def capabilities(self) -> dict[Capability, CapabilityStatus]:
+        ready = self._problem() or CapabilityStatus(Availability.SUPPORTED)
+        status = {c: CapabilityStatus(Availability.UNSUPPORTED) for c in Capability}
+        status[Capability.CATALOG_SEARCH] = ready
+        status[Capability.OFFERS] = ready
+        status[Capability.EXACT_LOOKUP] = CapabilityStatus(Availability.UNSUPPORTED, NO_GTIN_QUERY)
+        return status
+
+    # --- HTTP ---------------------------------------------------------------------------
+
+    def _redact(self, text: str) -> str:
+        return text.replace(self._token, "***") if self._token else text
+
+    async def _get(self, path: str, params: dict[str, Any]) -> Outcome[Any]:
+        url = f"{self._base}{path.format(market=self._market)}"
+        headers = {
+            "tokenId": self._token or "",
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json",
+        }
+        resp = None
+        for attempt in range(RETRIES + 1):
+            try:
+                resp = await self._client.get(url, params=params, headers=headers)
+            except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError) as exc:
+                if attempt == RETRIES:
+                    return Outcome.unavailable(f"Klarna APP svarer ikke ({type(exc).__name__}).")
+            except httpx.HTTPError as exc:
+                return Outcome.unavailable(f"Kan ikke nå Klarna APP ({type(exc).__name__}).")
+            else:
+                if resp.status_code == 429:
+                    return Outcome.unavailable(self._rate_limited(resp))
+                if resp.status_code < 500:
+                    break
+                if attempt == RETRIES:
+                    return Outcome.unavailable(
+                        f"Klarna APP svarer {resp.status_code}. Prøv igen senere."
+                    )
+            await self._sleep(0.5 * 2**attempt)
+        return self._read(resp)
+
+    @staticmethod
+    def _rate_limited(resp: httpx.Response) -> str:
+        wait = resp.headers.get("retry-after", "").strip()
+        after = f" Prøv igen om {wait} sekunder." if wait.isdigit() else " Prøv igen om lidt."
+        return "Klarna APP siger, at der er for mange kald (429)." + after
+
+    def _read(self, resp: httpx.Response) -> Outcome[Any]:
+        code = resp.status_code
+        if code in (401, 403):
+            return Outcome.needs_authorization(
+                "Klarna APP afviste tokenet (403). Tjek tokenet og dets område."
+            )
+        if 300 <= code < 400:
+            return Outcome.unavailable("Klarna APP svarede med en omdirigering: ikke fulgt.")
+        if code != 200:
+            return Outcome.unavailable(self._redact(f"Klarna APP svarer {code}."))
+        try:
+            return Outcome.ok(resp.json())
+        except ValueError:
+            return Outcome.unavailable("Klarna APP svarede ikke med læsbar JSON.")
+
+    # --- capabilities: search and offers ------------------------------------------------
+
+    async def search(self, query: str, limit: int = 10) -> Outcome[list[Offer]]:
+        if problem := self._problem():
+            return Outcome(problem.availability, None, problem.reason)
+        query = " ".join(query.split())[:MAX_QUERY]
+        if not query:
+            return Outcome.ok([])
+        size = max(1, min(limit, MAX_PRODUCTS))
+        found = await self._get(
+            "/agentic/v2/product/search/{market}", {"q": query, "size": size, "offset": 0}
+        )
+        if not found.is_ok:
+            return Outcome(found.availability, None, found.reason)
+        products = [p for p in (_dig(found.value, "products") or []) if isinstance(p, dict)][:size]
+        return await self._with_offers(products)
+
+    async def offers(self, limit: int = 25, category: str | None = None) -> Outcome[list[Offer]]:
+        """APP has no list of campaigns. `category` is a search phrase: the offers of the best
+        hits. Without it there is nothing to list, which is an empty success."""
+        if problem := self._problem():
+            return Outcome(problem.availability, None, problem.reason)
+        if not category:
+            return Outcome.ok([])
+        return await self.search(category, limit)
+
+    async def _with_offers(self, products: list[dict]) -> Outcome[list[Offer]]:
+        ids = [p["productIdentifier"] for p in products if p.get("productIdentifier")]
+        listings: dict[str, dict] = {}
+        for start in range(0, len(ids), MAX_IDS):
+            batch = ids[start : start + MAX_IDS]
+            got = await self._get(
+                "/agentic/v1/product/offers/{market}", {"productIdentifiers": ",".join(batch)}
+            )
+            if not got.is_ok:
+                return Outcome(got.availability, None, got.reason)
+            for listing in _dig(got.value, "productListings") or []:
+                key = _dig(listing, "product", "productIdentifier")
+                if key:
+                    listings[key] = listing
+        seen = self._now()
+        out: list[Offer] = []
+        for product in products:
+            key = product.get("productIdentifier")
+            if not key:
+                continue
+            listing = listings.get(key)
+            merged = {**product, **(_dig(listing, "product") or {})} if listing else product
+            raw_offers = [o for o in (_dig(listing, "offers") or []) if isinstance(o, dict)]
+            if not raw_offers and isinstance(product.get("cheapestOffer"), dict):
+                raw_offers = [product["cheapestOffer"]]
+            if not raw_offers:
+                out.append(self._offer(merged, {}, key, seen))
+            for i, raw in enumerate(raw_offers):
+                sku = _dig(raw, "merchant", "merchantProductSku")
+                out.append(self._offer(merged, raw, f"{key}:{sku or i}", seen))
+        return Outcome.ok(out)
+
+    # --- mapping ------------------------------------------------------------------------
+
+    def _offer(self, product: dict, raw: dict, offer_id: str, seen: datetime) -> Offer:
+        currency = self.market.currency
+        gtins = [g for g in (product.get("gtin14s") or []) if isinstance(g, str) and g]
+        own = raw.get("gtin14")
+        if isinstance(own, str) and own:
+            ids = Identifiers(gtin=own)
+        elif gtins:
+            ids = Identifiers(gtin=gtins[0], other_gtins=tuple(gtins[1:]))  # several: ambiguous
+        else:
+            ids = Identifiers()
+        merchant = raw.get("merchant") if isinstance(raw.get("merchant"), dict) else {}
+        url = raw.get("offerUrl") or product.get("klarnaProductPageUrl")
+        price = _money(raw.get("price"), currency, "Pris")
+        status = raw.get("stockStatus")
+        if status in _STOCK:
+            in_stock: bool | Unknown = _STOCK[status]
+        else:
+            in_stock = Unknown(f"Lagerstatus er ikke 'på lager' ({status or 'ikke oplyst'}).")
+        days = _dig(raw, "deliveryTime", "maxDays")
+        delivery: int | Unknown = (
+            days
+            if isinstance(days, int) and not isinstance(days, bool) and days >= 0
+            else Unknown("Leveringstid er ikke oplyst.")
+        )
+        cond = str(raw.get("condition") or product.get("itemCondition") or "").upper()
+        return Offer(
+            provider=NAME,
+            offer_id=offer_id,
+            identity=Identity(
+                name=str(product.get("name") or offer_id),
+                brand=_dig(product, "brand", "name"),
+                ids=ids,
+            ),
+            price=price,
+            provenance=Provenance(NAME, "partner-api", seen, url),
+            condition=Condition(_CONDITIONS.get(cond, "unknown")),
+            market=self.market,
+            in_stock=in_stock,
+            shipping_cost=_money(raw.get("shippingCost"), currency, "Fragt"),
+            delivery_days=delivery,
+            url=url,
+            merchant=merchant.get("merchantName") or merchant.get("id"),
+            shipping_scope=ShippingScope.UNSTATED,
+        )
