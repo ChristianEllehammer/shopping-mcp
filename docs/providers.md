@@ -4,7 +4,7 @@ Dato: 2026-12-01. Mål: finde én skrivebeskyttet kilde uden for dagligvarer (el
 
 Krav fra ejeren: ingen tilmelding, ingen API-nøgler, ingen henvendelser, ingen private eller udokumenterede endpoints, intet der går mod vilkår eller robots.txt, ingen CAPTCHA- eller login-omgåelse.
 
-**Resultat: ingen kilde opfylder kravene i dag. Der er derfor ikke bygget en live-adapter.** Den syntetiske demo-kilde (`demo-a`, `demo-b` m.fl., slås til med `SHOPPING_ENABLE_DEMO_PROVIDERS=1`) viser kontrakten.
+**Resultat: ingen åben kilde opfylder kravene i dag. Der er derfor ikke bygget en adapter til en åben kilde.** Den ene adapter uden for dagligvarer, [Klarna APP](#klarna-agentic-product-protocol-app), bygger på en aftale med kilden og er slået fra som standard. Den syntetiske demo-kilde (`demo-a`, `demo-b` m.fl., slås til med `SHOPPING_ENABLE_DEMO_PROVIDERS=1`) viser kontrakten.
 
 ## Vurderede kandidater
 
@@ -15,7 +15,7 @@ Krav fra ejeren: ingen tilmelding, ingen API-nøgler, ingen henvendelser, ingen 
 | `/products.json` på Shopify-butikker | Ikke dokumenteret. Vi bruger ikke udokumenterede endpoints | Hver butiks egne vilkår og robots.txt gælder, og de er ikke gennemgået for en konkret butik | Nej |
 | Dandomain Webshop API (en dansk webshop-platform) | Dokumenteret, men nøglen oprettes af butiksejeren i hver enkelt butik | Beregnet til butiksejere, ikke forbrugere | Nej |
 | Shoporama, Dandomain og andre platforme: produktfeeds | Feeds er output som en butik selv genererer til prissammenligning | Ikke åbne for tredjepart | Nej |
-| PriceRunner (Klarna), Prisjakt, Kelkoo | Partner-tilmelding kræves (ejerens vurdering) | Ikke gennemgået: udelukket på forhånd | Nej |
+| PriceRunner (Klarna), Prisjakt, Kelkoo | Partner-tilmelding kræves (ejerens vurdering). Klarnas officielle API til Pricerunner er der nu en adapter til: se nedenfor | Dækkes af partneraftalen, ikke af åben adgang | Kun Klarna, med token |
 | Danske dagligvarekæders interne API'er (nemlig, BilkaToGo, REMA 1000) | Udokumenterede. Det er dem, den oprindelige handle-mcp allerede bruger | Ingen tilladelse dokumenteret; er dagligvarer og dermed uden for dette mål | Uden for målet |
 
 ## Hvorfor Shopify ikke er en genvej
@@ -31,6 +31,31 @@ Shopify er den mest udbredte platform bag mindre danske webshops, så det var de
 - En butik eller kæde, der udgiver et åbent feed eller API med en eksplicit licens til genbrug (fx åben data). Så kan en adapter skrives og testes mod anonymiserede fixtures.
 - Ejerens egen aftale med en kilde (tilmelding, nøgle eller samarbejde). Det er bevidst ikke gjort her.
 - En konkret Shopify-butik, hvis ejer skriftligt tillader læsning.
+
+## Klarna Agentic Product Protocol (APP)
+
+Klarnas officielle produkt- og prisgrænseflade (Pricerunner), `klarna-app`. Adgang kræver et token (`tokenId`) fra Klarnas onboarding; ansøg hos Klarna. Det er en aftale med kilden, ikke åben adgang, og derfor er kilden **slået fra, medmindre `SHOPPING_KLARNA_APP_TOKEN` er sat**. Uden token ændres intet, og hvis kilden bliver spurgt direkte, svarer den `needs_authorization` med en dansk forklaring.
+
+Adapteren er bygget efter den offentlige OpenAPI-fil og dokumentationen og testet mod syntetiske svar i `tests/fixtures/klarna_app/`. **Den er ikke verificeret mod live-svar**, for der har ikke været et token. Test mod det rigtige API, når tokenet er der, før du stoler på felterne.
+
+**Indstillinger** (miljøvariabler): `SHOPPING_KLARNA_APP_TOKEN` (aldrig logget, fjernes fra fejl), `SHOPPING_KLARNA_APP_BASE` (standard `https://api.pricerunner.com`). Marked: DK, priser i DKK inkl. moms.
+
+**Hvad der er kortlagt**
+
+| Evne | Status | Hvordan |
+|---|---|---|
+| `catalog_search` | understøttet | `GET /agentic/v2/product/search/DK`, derefter tilbud for hitsene |
+| `offers` | understøttet | Tilbud for de bedste hits på et søgeord (`category`). APP har ingen kampagneliste |
+| `exact_lookup` | ikke understøttet | APP kan ikke slå op på EAN. Eksakte match bruger de `gtin14`, som søgningen giver tilbage |
+| `delivery_info`, `order_reads`, `cart_writes`, `grocery` | ikke understøttet | Findes ikke i APP |
+
+Tilbud pr. forhandler: pris, fragt (`shippingCost`), lager (`stockStatus`), leveringstid (`deliveryTime`, største antal dage), `offerUrl`, stand og `gtin14`. Kilde er `klarna-app`/`partner-api` med tidspunkt og link. Tilbud hentes højst 50 produkter ad gangen.
+
+**Ukendt er ukendt.** Alle felter er valgfri. Mangler pris, fragt eller leveringstid, eller er valutaen en anden, bliver det `Unknown`. Kun `IN_STOCK` er "på lager" og `OUT_OF_STOCK` "udsolgt"; `PREORDER`, `BACKORDER`, `SPECIAL_ORDER`, `COLLECT_IN_STORE` og `UNKNOWN` er ukendt lager. Fragten regnes pr. tilbud, for APP siger ikke, at den gælder pr. ordre (se [ADR 0021](adr/0021-kombipakker-og-leveret-pris.md)).
+
+**Hvad der ikke er med.** Ingen EAN-opslag, ingen prishistorik, ingen prisalarmer og ingen billedsøgning. Historik og overvågning hører til det program, der bruger serveren: kildelaget gemmer intet og planlægger intet. APP oplyser heller ikke, hvad en kombipakke indeholder; det må den, der kender indholdet, selv angive.
+
+**Uoverensstemmelser mellem OpenAPI-filen og dokumentationen** (adapteren tåler begge): beløb hedder `amount` i filen og `value` i dokumentationen; `merchant` har kun `id` i filen, men `merchantName` m.fl. i dokumentationen; `shippingCost`, `stockStatus`, `deliveryTime`, `offerUrl`, `gtin14` pr. tilbud og `gtin14s` pr. produkt står kun i dokumentationen; og dokumentationen nævner ingen `Retry-After` ved 429.
 
 ## Hvordan en kilde tilføjes senere
 
