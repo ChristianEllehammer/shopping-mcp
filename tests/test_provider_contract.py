@@ -17,7 +17,9 @@ from shopping_mcp.contract.states import (
     Outcome,
     Unknown,
 )
+from shopping_mcp.stores.klarna_app import KlarnaAppProvider
 from tests.conftest import FakeStore
+from tests.klarna_mock import TOKEN, FakeKlarna
 
 CALL = {  # one harmless call per capability: (method, args)
     Capability.CATALOG_SEARCH: ("search", ("kabel", 5)),
@@ -38,6 +40,15 @@ def _demo(key):
     return lambda monkeypatch: FakeProvider(key)
 
 
+def _klarna(monkeypatch) -> Provider:
+    return KlarnaAppProvider(token=TOKEN, client=FakeKlarna().client())
+
+
+def _klarna_without_token(monkeypatch) -> Provider:
+    monkeypatch.delenv("SHOPPING_KLARNA_APP_TOKEN", raising=False)
+    return KlarnaAppProvider(client=FakeKlarna().client())
+
+
 # Add a new adapter here and it gets every test below.
 PROVIDERS = {
     "demo-a": _demo("demo-a"),
@@ -45,6 +56,8 @@ PROVIDERS = {
     "demo-orders": _demo("demo-orders"),
     "demo-down": _demo("demo-down"),
     "legacy-store": _legacy,
+    "klarna-app": _klarna,
+    "klarna-app-no-token": _klarna_without_token,
 }
 
 

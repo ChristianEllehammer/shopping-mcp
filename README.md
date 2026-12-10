@@ -76,7 +76,7 @@ Alle argumenter og felter: [docs/tools.md](docs/tools.md). Hvilken butik kan hva
 
 ## Kilder uden for dagligvarer
 
-Kontrakten er generel, men der er ingen live-adapter uden for dagligvarer endnu: ingen kandidat har en åben, dokumenteret grænseflade uden tilmelding og med vilkår, der tillader automatisk læsning. Vurderingen med kilder står i [docs/providers.md](docs/providers.md). En syntetisk demo-kilde (`SHOPPING_ENABLE_DEMO_PROVIDERS=1`) viser kontrakten uden netværk.
+Kontrakten er generel. Der er ingen åben kilde uden for dagligvarer, som kan bruges uden tilmelding: vurderingen står i [docs/providers.md](docs/providers.md). Den eneste adapter uden for dagligvarer er **Klarna Agentic Product Protocol** (Pricerunner), en officiel kilde med partneradgang, som kun er slået til, når du har et token og sætter `SHOPPING_KLARNA_APP_TOKEN`. Den er bygget og testet mod den offentlige beskrivelse og syntetiske data, ikke mod live-svar. En syntetisk demo-kilde (`SHOPPING_ENABLE_DEMO_PROVIDERS=1`) viser kontrakten uden netværk. Kombipakker og leveret pris: [ADR 0021](docs/adr/0021-kombipakker-og-leveret-pris.md).
 
 ## Mere
 
