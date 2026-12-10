@@ -18,6 +18,7 @@
 - Et alternativ rangeres kun, når hvert behov har et tilbud, hver pris og hver fragt er kendt, og hvert tilbud er kendt på lager. Alt andet vises med årsager og kaldes aldrig billigst.
 - Fragt regnes én gang pr. forhandler kun hvis kilden angiver, at den gælder pr. ordre (`ShippingScope.PER_ORDER`). Ellers regnes den pr. tilbud (pr. linje, ikke pr. stk.: to stk. af samme tilbud giver én fragt), og alternativet får en markering om, at totalen kan være for høj.
 - Ligger totalerne inden for en indstillelig tolerance (standard 0 kr.) af den billigste, vinder den med færrest forhandlere; derefter den billigste. Resten rangeres efter total.
+- Alle tilbud skal have samme valuta. Blandede eller ukendte valutaer lægges aldrig sammen: alternativet rangeres ikke, og to valutaer sammenlignes aldrig.
 - Udsolgt er ikke et tilbud: linjen mangler. Ukendt lager er ikke "på lager".
 
 **d) Ikke i kildelaget.** Prishistorik og prisovervågning hører til det program, der bruger kilderne. Kildelaget har ingen lagring og ingen planlægning: det svarer på, hvad der gælder nu, med `observed_at`. Det gælder også for Klarna-kilden.

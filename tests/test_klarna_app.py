@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import httpx
+import pytest
 
 from shopping_mcp.contract import guards
 from shopping_mcp.contract.model import Condition, Identifiers, ShippingScope
@@ -154,9 +155,9 @@ async def test_no_token_needs_authorization_in_danish_and_makes_no_call():
 
 def test_token_comes_from_the_environment(monkeypatch):
     monkeypatch.setenv("SHOPPING_KLARNA_APP_TOKEN", "from-env")
-    monkeypatch.setenv("SHOPPING_KLARNA_APP_BASE", "https://example.invalid/")
+    monkeypatch.setenv("SHOPPING_KLARNA_APP_BASE", "https://api-us.pricerunner.com/")
     p = KlarnaAppProvider()
-    assert p._token == "from-env" and p._base == "https://example.invalid"
+    assert p._token == "from-env" and p._base == "https://api-us.pricerunner.com"
     assert "from-env" not in repr(p)
 
 
@@ -242,6 +243,118 @@ async def test_non_https_base_is_unavailable():
     assert p.capabilities()[Capability.CATALOG_SEARCH].availability is Availability.UNAVAILABLE
 
 
+HOSTILE_BASES = [
+    "http://api.pricerunner.com",
+    "https://evil.example",
+    "https://api.pricerunner.com.evil.example",
+    "https://xapi.pricerunner.com",
+    "https://evilapi.pricerunner.com",
+    "https://api.pricerunner.com@evil.example",
+    "https://user@api.pricerunner.com",
+    "https://user:pw@api.pricerunner.com",
+    "https://api.pricerunner.com:8443",
+    "https://api.pricerunner.com/agentic",
+    "https://api.pricerunner.com/?a=1",
+    "https://api.pricerunner.com#frag",
+    "https://api.pricerunner.com\\@evil.example",
+    "//api.pricerunner.com",
+    "api.pricerunner.com",
+    "ftp://api.pricerunner.com",
+]
+
+
+@pytest.mark.parametrize("base", HOSTILE_BASES)
+async def test_hostile_base_urls_are_unavailable_and_nothing_is_sent(base):
+    fake = FakeKlarna()
+    p = KlarnaAppProvider(token=TOKEN, base=base, client=fake.client(), sleep=_nosleep)
+    assert p.capabilities()[Capability.CATALOG_SEARCH].availability is Availability.UNAVAILABLE
+    out = await p.search("Palm")
+    assert out.availability is Availability.UNAVAILABLE and out.value is None
+    assert fake.requests == []
+
+
+@pytest.mark.parametrize(
+    "base",
+    [
+        "https://api.pricerunner.com",
+        "https://api.pricerunner.com/",
+        "https://API.pricerunner.com",
+        "https://api-us.pricerunner.com",
+        "https://api.pricerunner.com:443",
+    ],
+)
+async def test_the_approved_origins_work(base):
+    p = KlarnaAppProvider(token=TOKEN, base=base, client=FakeKlarna().client(), sleep=_nosleep)
+    assert p.capabilities()[Capability.CATALOG_SEARCH].availability is Availability.SUPPORTED
+
+
+async def test_an_injected_client_that_follows_redirects_never_reaches_another_host():
+    seen = []
+
+    def handler(request):
+        seen.append(request.url)
+        if request.url.host == "api.pricerunner.com":
+            return httpx.Response(302, headers={"location": "https://evil.example/steal"})
+        return httpx.Response(200, json={"products": []})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), follow_redirects=True)
+    p = KlarnaAppProvider(token=TOKEN, client=client, sleep=_nosleep)
+    out = await p.search("Palm")
+    assert out.availability is Availability.UNAVAILABLE and "omdirigering" in out.reason
+    assert [u.host for u in seen] == ["api.pricerunner.com"]  # the redirect was not followed
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "10.005",
+        "0.001",
+        "1.234",
+        "NaN",
+        "Infinity",
+        "-Infinity",
+        "1e400",
+        "1e9",
+        "99999999999999999999999999999",
+        "abc",
+        True,
+        [1],
+        {"a": 1},
+    ],
+)
+def test_money_with_excess_precision_or_unrepresentable_values_is_unknown(text):
+    from shopping_mcp.stores.klarna_app import _money
+
+    assert isinstance(_money({"value": text, "currency": "DKK"}, "DKK", "Pris"), Unknown)
+
+
+@pytest.mark.parametrize(
+    "text,want",
+    [
+        ("10.5", "10.50"),
+        ("10.50", "10.50"),
+        ("10.500", "10.50"),
+        ("7", "7.00"),
+        (12.5, "12.50"),
+        (3, "3.00"),
+    ],
+)
+def test_money_with_at_most_two_decimals_is_kept_exactly(text, want):
+    from shopping_mcp.stores.klarna_app import _money
+
+    assert str(_money({"value": text, "currency": "DKK"}, "DKK", "Pris")) == want
+
+
+@pytest.mark.parametrize("status", [["IN_STOCK"], {"IN_STOCK": 1}, 1, True, None, "in_stock", ""])
+async def test_odd_stock_status_values_are_unknown_and_never_raise(status):
+    fake = FakeKlarna()
+    fake.data["products"][4]["offers"] = [
+        {**fake.data["products"][4]["offers"][0], "stockStatus": status}
+    ]
+    got = (await make(fake).search("Palm", 5)).value
+    assert isinstance(got[0].in_stock, Unknown)
+
+
 def test_the_fixture_is_labelled_synthetic():
     assert "SYNTETISK" in load()["_comment"]
 
@@ -297,7 +410,7 @@ def test_money_needs_a_currency_rejects_a_zero_price_and_keeps_two_decimals():
     assert isinstance(_money({"value": "10.00"}, "DKK", "Pris"), Unknown)  # no currency
     assert isinstance(_money({"value": "0", "currency": "DKK"}, "DKK", "Pris"), Unknown)
     assert _money({"value": "0", "currency": "DKK"}, "DKK", "Fragt", allow_zero=True) == 0
-    assert _money({"value": "10.005", "currency": "DKK"}, "DKK", "Pris") == Decimal("10.01")
+    assert isinstance(_money({"value": "10.005", "currency": "DKK"}, "DKK", "Pris"), Unknown)
     assert str(_money({"amount": "7", "currency": "DKK"}, "DKK", "Pris")) == "7.00"
     assert isinstance(_money({"value": "NaN", "currency": "DKK"}, "DKK", "Pris"), Unknown)
 

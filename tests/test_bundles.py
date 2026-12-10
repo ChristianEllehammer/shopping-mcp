@@ -11,6 +11,7 @@ from shopping_mcp.contract.model import (
     Component,
     Identifiers,
     Identity,
+    Market,
     Offer,
     Provenance,
     ShippingScope,
@@ -207,3 +208,28 @@ def test_alternative_lines_reject_a_quantity_of_zero_or_less():
     for q in (0, -1):
         with pytest.raises(ValueError):
             AltLine("x", None, q)
+
+
+async def test_mixed_currencies_are_never_summed_or_ranked():
+    c = await catalog()
+    sek = replace(c["A-KS"], market=Market("SE", "SEK", True))
+    mixed = Alternative("blandet", (_line("mus", c["A-M4"]), _line("tastatur", sek)))
+    r = evaluate(mixed)
+    assert not r.rankable and isinstance(r.total, Unknown) and "valuta" in " ".join(r.reasons)
+    # across alternatives: a SEK total is never put against a DKK one
+    dkk = Alternative("dkk", (_line("tastatur", c["A-KS"]),))
+    other = Alternative("sek", (_line("tastatur", sek),))
+    both = compare_alternatives([dkk, other])
+    assert both.cheapest is None and both.ranked == []
+    assert all(not r.rankable for r in both.results.values())
+    only = compare_alternatives([dkk, other], currency="DKK")
+    assert only.ranked == ["dkk"] and not only.results["sek"].rankable
+    assert "valuta" in " ".join(only.results["sek"].reasons)
+    assert compare_alternatives([dkk]).cheapest == "dkk"  # one currency everywhere: fine
+
+
+async def test_an_unknown_currency_is_unrankable():
+    c = await catalog()
+    blank = replace(c["A-KS"], market=Market("DK", "", True))
+    r = evaluate(Alternative("x", (_line("tastatur", blank),)), "DKK")
+    assert not r.rankable and "valuta" in " ".join(r.reasons)

@@ -38,7 +38,7 @@ Klarnas officielle produkt- og prisgrænseflade (Pricerunner), `klarna-app`. Adg
 
 Adapteren er bygget efter den offentlige OpenAPI-fil og dokumentationen og testet mod syntetiske svar i `tests/fixtures/klarna_app/`. **Den er ikke verificeret mod live-svar**, for der har ikke været et token. Test mod det rigtige API, når tokenet er der, før du stoler på felterne.
 
-**Indstillinger** (miljøvariabler): `SHOPPING_KLARNA_APP_TOKEN` (aldrig logget, fjernes fra fejl), `SHOPPING_KLARNA_APP_BASE` (standard `https://api.pricerunner.com`). Marked: DK, priser i DKK inkl. moms.
+**Indstillinger** (miljøvariabler): `SHOPPING_KLARNA_APP_TOKEN` (aldrig logget, fjernes fra fejl), `SHOPPING_KLARNA_APP_BASE` (standard `https://api.pricerunner.com`; kun `api.pricerunner.com` og `api-us.pricerunner.com` er tilladt, uden port, sti eller brugernavn, og omdirigeringer følges aldrig). Marked: DK, priser i DKK inkl. moms.
 
 **Hvad der er kortlagt**
 
@@ -51,7 +51,7 @@ Adapteren er bygget efter den offentlige OpenAPI-fil og dokumentationen og teste
 
 Tilbud pr. forhandler: pris, fragt (`shippingCost`), lager (`stockStatus`), leveringstid (`deliveryTime`, største antal dage), `offerUrl`, stand og `gtin14`. Kilde er `klarna-app`/`partner-api` med tidspunkt og link. Tilbud hentes højst 50 produkter ad gangen.
 
-**Ukendt er ukendt.** Alle felter er valgfri. Mangler pris, fragt eller leveringstid, eller er valutaen en anden, bliver det `Unknown`. Kun `IN_STOCK` er "på lager" og `OUT_OF_STOCK` "udsolgt"; `PREORDER`, `BACKORDER`, `SPECIAL_ORDER`, `COLLECT_IN_STORE` og `UNKNOWN` er ukendt lager. Fragten regnes pr. tilbud, for APP siger ikke, at den gælder pr. ordre (se [ADR 0021](adr/0021-kombipakker-og-leveret-pris.md)).
+**Ukendt er ukendt.** Alle felter er valgfri. Mangler pris, fragt eller leveringstid, mangler valutaen eller er den en anden, har et beløb flere end to decimaler (det rundes aldrig) eller er prisen 0, bliver det `Unknown`. Kun `IN_STOCK` er "på lager" og `OUT_OF_STOCK` "udsolgt"; `PREORDER`, `BACKORDER`, `SPECIAL_ORDER`, `COLLECT_IN_STORE` og `UNKNOWN` er ukendt lager. Fragten regnes pr. tilbud, for APP siger ikke, at den gælder pr. ordre (se [ADR 0021](adr/0021-kombipakker-og-leveret-pris.md)).
 
 **Hvad der ikke er med.** Ingen EAN-opslag, ingen prishistorik, ingen prisalarmer og ingen billedsøgning. Historik og overvågning hører til det program, der bruger serveren: kildelaget gemmer intet og planlægger intet. APP oplyser heller ikke, hvad en kombipakke indeholder; det må den, der kender indholdet, selv angive.
 

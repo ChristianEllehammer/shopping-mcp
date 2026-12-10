@@ -21,8 +21,9 @@ import asyncio
 import logging
 import os
 from datetime import UTC, datetime
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -85,10 +86,15 @@ def _text(value: Any) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
 
 
+MAX_MONEY = Decimal(10) ** 9
+CENT = Decimal("0.01")
+
+
 def _money(raw: Any, currency: str, what: str, allow_zero: bool = False) -> Decimal | Unknown:
-    """A Price object, two decimals (ADR 0002). Docs call the number `value`, the OpenAPI file
-    `amount`: take either. A missing or other currency is unknown; a price of 0 is unknown
-    (only a shipping charge may be an explicit 0)."""
+    """A Price object with at most two decimals (ADR 0002). Docs call the number `value`, the
+    OpenAPI file `amount`: take either. Never rounded: more precision than a cent, a missing or
+    other currency, a non-number, a huge value or a price of 0 is unknown (only a shipping
+    charge may be an explicit 0)."""
     if not isinstance(raw, dict):
         return Unknown(f"{what} er ikke oplyst.")
     text = raw.get("value", raw.get("amount"))
@@ -96,13 +102,45 @@ def _money(raw: Any, currency: str, what: str, allow_zero: bool = False) -> Deci
         return Unknown(f"{what} er ikke oplyst.")
     if raw.get("currency") != currency:
         return Unknown(f"{what} har ingen eller en anden valuta ({raw.get('currency')}).")
+    unreadable = Unknown(f"{what} kunne ikke læses.")
+    if isinstance(text, bool) or not isinstance(text, str | int | float):
+        return unreadable
     try:
         value = Decimal(str(text))
+        if not value.is_finite() or value < 0 or value >= MAX_MONEY:
+            return unreadable
+        if value != value.quantize(CENT) or (value == 0 and not allow_zero):
+            return unreadable
+        return value.quantize(CENT)
     except InvalidOperation:
-        return Unknown(f"{what} kunne ikke læses.")
-    if not value.is_finite() or value < 0 or (value == 0 and not allow_zero):
-        return Unknown(f"{what} kunne ikke læses.")
-    return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return unreadable
+
+
+APPROVED_HOSTS = frozenset({"api.pricerunner.com", "api-us.pricerunner.com"})
+
+
+def approved_origin(base: str) -> str | None:
+    """The origin if `base` is exactly an approved one, else None: https, an approved host,
+    the default port, no userinfo, no query, no fragment and no path."""
+    try:
+        parts = urlsplit(base)
+        port = parts.port
+    except ValueError:
+        return None
+    host = (parts.hostname or "").lower()
+    ok = (
+        parts.scheme == "https"
+        and host in APPROVED_HOSTS
+        and port in (None, 443)
+        and "@" not in parts.netloc
+        and "\\" not in base
+        and not parts.query
+        and not parts.fragment
+        and parts.path in ("", "/")
+        and "?" not in base
+        and "#" not in base
+    )
+    return f"https://{host}" if ok else None
 
 
 class KlarnaAppProvider(Provider):
@@ -119,7 +157,9 @@ class KlarnaAppProvider(Provider):
         sleep=asyncio.sleep,
     ) -> None:
         self._token = token if token is not None else token_from_env()
-        self._base = (base or os.environ.get(BASE_ENV) or DEFAULT_BASE).strip().rstrip("/")
+        wanted = (base or os.environ.get(BASE_ENV) or DEFAULT_BASE).strip()
+        self._origin = approved_origin(wanted)  # None: refused, nothing is ever sent
+        self._base = self._origin or wanted
         self._market = market.upper()
         self.market = Market(self._market, CURRENCIES.get(self._market, "EUR"), True)
         self._client = client or httpx.AsyncClient(timeout=20, follow_redirects=False)
@@ -133,9 +173,11 @@ class KlarnaAppProvider(Provider):
     def _problem(self) -> CapabilityStatus | None:
         if not self._token:
             return CapabilityStatus(Availability.NEEDS_AUTHORIZATION, NEEDS_TOKEN)
-        if not self._base.startswith("https://"):
+        if not self._origin:
             return CapabilityStatus(
-                Availability.UNAVAILABLE, f"{BASE_ENV} skal være en https-adresse."
+                Availability.UNAVAILABLE,
+                f"{BASE_ENV} skal være https://api.pricerunner.com eller "
+                "https://api-us.pricerunner.com, uden port, sti eller brugernavn.",
             )
         return None
 
@@ -165,7 +207,9 @@ class KlarnaAppProvider(Provider):
         resp = None
         for attempt in range(RETRIES + 1):
             try:
-                resp = await self._client.get(url, params=params, headers=headers)
+                resp = await self._client.get(
+                    url, params=params, headers=headers, follow_redirects=False
+                )
             except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError) as exc:
                 if attempt == RETRIES:
                     return self._down(f"Klarna APP svarer ikke ({type(exc).__name__}).")
@@ -189,6 +233,8 @@ class KlarnaAppProvider(Provider):
 
     def _read(self, resp: httpx.Response) -> Outcome[Any]:
         code = resp.status_code
+        if resp.url.host != urlsplit(self._base).hostname:
+            return self._down("Klarna APP svarede fra en anden adresse: afvist.")
         if code in (401, 403):
             return Outcome.needs_authorization(
                 "Klarna APP afviste tokenet (403). Tjek tokenet og dets område."
@@ -277,10 +323,12 @@ class KlarnaAppProvider(Provider):
         url = _text(raw.get("offerUrl")) or _text(product.get("klarnaProductPageUrl"))
         price = _money(raw.get("price"), currency, "Pris")
         status = raw.get("stockStatus")
-        if status in _STOCK:
+        if isinstance(status, str) and status in _STOCK:
             in_stock: bool | Unknown = _STOCK[status]
         else:
-            in_stock = Unknown(f"Lagerstatus er ikke 'på lager' ({status or 'ikke oplyst'}).")
+            in_stock = Unknown(
+                f"Lagerstatus er ikke 'på lager' ({status if isinstance(status, str) and status else 'ikke oplyst'})."
+            )
         days = _dig(raw, "deliveryTime", "maxDays")
         delivery: int | Unknown = (
             days

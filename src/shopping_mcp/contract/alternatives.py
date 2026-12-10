@@ -57,7 +57,8 @@ def _merchant(offer: Offer) -> str:
     return f"{offer.provider}/{offer.merchant or offer.offer_id}"
 
 
-def evaluate(alt: Alternative) -> AlternativeResult:
+def evaluate(alt: Alternative, currency: str | None = None) -> AlternativeResult:
+    """`currency`: the one currency every offer must be in. None: they must all agree."""
     reasons: list[str] = []
     flags: list[str] = []
     lines = alt.lines
@@ -82,8 +83,21 @@ def evaluate(alt: Alternative) -> AlternativeResult:
         if comps and not all(c.verified for c in comps):
             flags.append(f"Indhold af {ln.need} er uverificeret (kun navne).")
 
+    currencies = {ln.offer.market.currency or "" for ln in found}
+    wrong_currency = (
+        "" in currencies
+        or len(currencies) > 1
+        or (currency is not None and currencies - {currency})
+    )
+    if wrong_currency:
+        reasons.append(
+            "Blandede eller ukendte valutaer: "
+            + ", ".join(sorted(c or "ukendt" for c in currencies))
+            + ". Beløb lægges aldrig sammen på tværs af valutaer."
+        )
+
     items: Decimal | Unknown = Unknown("Varerne er ikke komplette eller mangler pris.")
-    if complete and not no_price:
+    if complete and not no_price and not wrong_currency:
         items = sum((ln.offer.price * ln.quantity for ln in found), Decimal(0))
 
     shipping, merchants = _shipping(found, reasons, flags)
@@ -91,7 +105,7 @@ def evaluate(alt: Alternative) -> AlternativeResult:
         total: Decimal | Unknown = items + shipping
     else:
         total = Unknown("Totalen kan ikke beregnes: " + "; ".join(reasons or ["varer mangler"]))
-    rankable = complete and is_known(total) and not no_stock
+    rankable = complete and is_known(total) and not no_stock and not wrong_currency
     return AlternativeResult(
         alt.label, items, shipping, total, merchants, complete, rankable, reasons, flags
     )
@@ -122,11 +136,19 @@ def _shipping(
 
 
 def compare_alternatives(
-    alternatives: list[Alternative], tolerance: Decimal = Decimal(0)
+    alternatives: list[Alternative], tolerance: Decimal = Decimal(0), currency: str | None = None
 ) -> AlternativesComparison:
     """Rank rankable alternatives by delivered total. Within `tolerance` kr. of the cheapest,
     the one with fewest merchants wins. Nothing unrankable is ever called cheapest."""
-    results = [evaluate(a) for a in alternatives]
+    if currency is None:  # no currency given: every offer in every alternative must agree
+        seen = {
+            ln.offer.market.currency or ""
+            for a in alternatives
+            for ln in a.lines
+            if ln.offer is not None
+        }
+        currency = next(iter(seen)) if len(seen) == 1 else ""
+    results = [evaluate(a, currency) for a in alternatives]
     ok = sorted((r for r in results if r.rankable), key=lambda r: (r.total, r.merchants))
     ranked = list(ok)
     if ok:
