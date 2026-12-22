@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from shopping_mcp.contract.matching import valid_gtin
 from shopping_mcp.contract.model import (
     Condition,
     Identifiers,
@@ -62,6 +63,10 @@ NEEDS_TOKEN = (
     "Klarna APP kræver et adgangstoken fra Klarnas onboarding. "
     f"Sæt {TOKEN_ENV}, når du har fået det."
 )
+BAD_TOKEN = (
+    f"{TOKEN_ENV} indeholder tegn, der ikke kan sendes (kun synlige ASCII-tegn). "
+    "Kopiér tokenet igen fra Klarna."
+)
 NO_GTIN_QUERY = (
     "Klarna APP kan ikke slå op på EAN. Eksakte match bruger de gtin14, som søgningen returnerer."
 )
@@ -84,6 +89,23 @@ def _dig(raw: Any, *path: str) -> Any:
 
 def _text(value: Any) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
+
+
+def _web_url(value: Any) -> str | None:
+    """An http or https address with a host, else None: the human may click it."""
+    text = (_text(value) or "").strip()
+    if not text.isprintable():
+        return None
+    try:
+        parts = urlsplit(text)
+    except ValueError:
+        return None
+    return text if parts.scheme in ("http", "https") and parts.netloc else None
+
+
+def _list(body: Any, key: str) -> list | None:
+    found = body.get(key) if isinstance(body, dict) else None
+    return found if isinstance(found, list) else None
 
 
 MAX_MONEY = Decimal(10) ** 9
@@ -173,6 +195,8 @@ class KlarnaAppProvider(Provider):
     def _problem(self) -> CapabilityStatus | None:
         if not self._token:
             return CapabilityStatus(Availability.NEEDS_AUTHORIZATION, NEEDS_TOKEN)
+        if not (self._token.isascii() and self._token.isprintable()):
+            return CapabilityStatus(Availability.NEEDS_AUTHORIZATION, BAD_TOKEN)
         if not self._origin:
             return CapabilityStatus(
                 Availability.UNAVAILABLE,
@@ -248,6 +272,9 @@ class KlarnaAppProvider(Provider):
         except ValueError:
             return self._down("Klarna APP svarede ikke med læsbar JSON.")
 
+    def _bad_shape(self) -> Outcome[Any]:
+        return self._down("Klarna APP svarede i et ukendt format.")
+
     # --- capabilities: search and offers ------------------------------------------------
 
     async def search(self, query: str, limit: int = 10) -> Outcome[list[Offer]]:
@@ -262,8 +289,10 @@ class KlarnaAppProvider(Provider):
         )
         if not found.is_ok:
             return Outcome(found.availability, None, found.reason)
-        products = [p for p in (_dig(found.value, "products") or []) if isinstance(p, dict)][:size]
-        return await self._with_offers(products)
+        rows = _list(found.value, "products")
+        if rows is None:
+            return self._bad_shape()
+        return await self._with_offers([p for p in rows if isinstance(p, dict)][:size])
 
     async def offers(self, limit: int = 25, category: str | None = None) -> Outcome[list[Offer]]:
         """APP has no list of campaigns. `category` is a search phrase: the offers of the best
@@ -285,12 +314,18 @@ class KlarnaAppProvider(Provider):
             )
             if not got.is_ok:
                 return Outcome(got.availability, None, got.reason)
-            for listing in _dig(got.value, "productListings") or []:
+            rows = _list(got.value, "productListings")
+            if rows is None:
+                return self._bad_shape()
+            for listing in rows:
+                if not isinstance(_dig(listing, "offers"), list | None):
+                    return self._bad_shape()
                 key = _dig(listing, "product", "productIdentifier")
                 if _text(key):
                     listings[key] = listing
         seen = self._now()
         out: list[Offer] = []
+        used: set[str] = set()
         for product in products:
             key = product["productIdentifier"]
             listing = listings.get(key)
@@ -302,7 +337,14 @@ class KlarnaAppProvider(Provider):
                 out.append(self._offer(merged, {}, key, seen))
             for i, raw in enumerate(raw_offers):
                 sku = _text(_dig(raw, "merchant", "merchantProductSku"))
-                out.append(self._offer(merged, raw, f"{key}:{sku or i}", seen))
+                shop = _text(_dig(raw, "merchant", "id")) or _text(
+                    _dig(raw, "merchant", "merchantName")
+                )
+                offer_id = f"{key}:{shop or i}:{sku or i}"
+                if offer_id in used:  # the same merchant listing one SKU twice
+                    offer_id = f"{key}:{shop or i}:{i}:{sku or i}"
+                used.add(offer_id)
+                out.append(self._offer(merged, raw, offer_id, seen))
         return Outcome.ok(out)
 
     # --- mapping ------------------------------------------------------------------------
@@ -312,15 +354,15 @@ class KlarnaAppProvider(Provider):
         raw_gtins = product.get("gtin14s")
         gtins = [g for g in raw_gtins if _text(g)] if isinstance(raw_gtins, list) else []
         own = raw.get("gtin14")
-        if _text(own):
+        if valid_gtin(_text(own)):
             ids = Identifiers(gtin=own)
         elif gtins:
             ids = Identifiers(gtin=gtins[0], other_gtins=tuple(gtins[1:]))  # several: ambiguous
         else:
-            ids = Identifiers()
+            ids = Identifiers(gtin=_text(own))  # as written: matching rejects an invalid one
         merchant = raw.get("merchant") if isinstance(raw.get("merchant"), dict) else {}
         brand = product.get("brand") if isinstance(product.get("brand"), dict) else {}
-        url = _text(raw.get("offerUrl")) or _text(product.get("klarnaProductPageUrl"))
+        url = _web_url(raw.get("offerUrl")) or _web_url(product.get("klarnaProductPageUrl"))
         price = _money(raw.get("price"), currency, "Pris")
         status = raw.get("stockStatus")
         if isinstance(status, str) and status in _STOCK:

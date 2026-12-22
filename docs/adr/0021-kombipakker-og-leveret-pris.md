@@ -21,10 +21,12 @@
 - Alle tilbud skal have samme valuta. Blandede eller ukendte valutaer lægges aldrig sammen: alternativet rangeres ikke, og to valutaer sammenlignes aldrig.
 - Udsolgt er ikke et tilbud: linjen mangler. Ukendt lager er ikke "på lager".
 
+Kurven pr. kilde (`contract/basket.py`, værktøjet `compare_offers_basket`) følger de samme fragtregler, når kilden ingen leveringsvilkår har. Så vælges hver vare efter leveret pris for linjen. Siger kilden, at fragten gælder pr. ordre, prøves det også, om det kan betale sig at samle varer hos én forhandler. Det er en grådig gennemgang, ikke et bevist minimum.
+
 **d) Ikke i kildelaget.** Prishistorik og prisovervågning hører til det program, der bruger kilderne. Kildelaget har ingen lagring og ingen planlægning: det svarer på, hvad der gælder nu, med `observed_at`. Det gælder også for Klarna-kilden.
 
 ## Konsekvenser
 
-- Eksisterende tilbud har ingen komponenter og er upåvirkede. Matchning, kurve og tests er uændrede.
+- Eksisterende tilbud har ingen komponenter og er upåvirkede. Matchning er uændret for dem. Kurve med leveringsvilkår (dagligvarebutikkerne) regnes som før.
 - `Offer` får `merchant` og `shipping_scope`. `shipping_scope` er `unstated` som standard, så fragt aldrig deles ved et gæt.
 - Kombipakker kan sammenlignes med enkeltvarer i biblioteket (`contract/alternatives.py`). Der er endnu intet nyt MCP-værktøj; den, der bruger biblioteket, finder tilbuddene.

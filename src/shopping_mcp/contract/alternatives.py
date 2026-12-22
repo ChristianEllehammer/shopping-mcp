@@ -11,7 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from shopping_mcp.contract.model import Offer, ShippingScope
+from shopping_mcp.contract.delivered import by_merchant, merchant_shipping
+from shopping_mcp.contract.model import Offer
 from shopping_mcp.contract.states import Unknown, is_known
 
 
@@ -51,10 +52,6 @@ class AlternativesComparison:
     cheapest: str | None
     results: dict[str, AlternativeResult]
     summary: str
-
-
-def _merchant(offer: Offer) -> str:
-    return f"{offer.provider}/{offer.merchant or offer.offer_id}"
 
 
 def evaluate(alt: Alternative, currency: str | None = None) -> AlternativeResult:
@@ -114,25 +111,14 @@ def evaluate(alt: Alternative, currency: str | None = None) -> AlternativeResult
 def _shipping(
     found: list[AltLine], reasons: list[str], flags: list[str]
 ) -> tuple[Decimal | Unknown, int]:
-    by_merchant: dict[str, list[Offer]] = {}
-    for ln in found:
-        by_merchant.setdefault(_merchant(ln.offer), []).append(ln.offer)
-    missing = [o for os in by_merchant.values() for o in os if not is_known(o.shipping_cost)]
+    offers = [ln.offer for ln in found]
+    merchants = by_merchant(offers)
+    missing = [o for own in merchants.values() for o in own if not is_known(o.shipping_cost)]
     if missing:
         reasons.append("Fragt mangler: " + ", ".join(o.identity.name for o in missing))
-        return Unknown("Fragt er ikke oplyst."), len(by_merchant)
-    total = Decimal(0)
-    for name, offers in by_merchant.items():
-        if all(o.shipping_scope is ShippingScope.PER_ORDER for o in offers):
-            total += max(o.shipping_cost for o in offers)  # one charge for the whole order
-        else:
-            total += sum((o.shipping_cost for o in offers), Decimal(0))
-            if len(offers) > 1 and any(o.shipping_scope is ShippingScope.UNSTATED for o in offers):
-                flags.append(
-                    f"Fragt hos {name} er regnet pr. tilbud: kilden oplyser ikke, om den "
-                    "deles. Totalen kan være for høj."
-                )
-    return total, len(by_merchant)
+    total, more = merchant_shipping(offers)
+    flags.extend(more)
+    return total, len(merchants)
 
 
 def compare_alternatives(

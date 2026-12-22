@@ -31,7 +31,7 @@ WORD_OVERLAP = 0.6  # share of the wanted words found in the offer
 
 def valid_gtin(code: str | None) -> bool:
     """GTIN-8, 12, 13 or 14 with a correct check digit."""
-    if not code or not code.isdigit() or len(code) not in (8, 12, 13, 14):
+    if not code or not (code.isascii() and code.isdigit()) or len(code) not in (8, 12, 13, 14):
         return False
     digits = [int(c) for c in code]
     body, check = digits[:-1], digits[-1]
