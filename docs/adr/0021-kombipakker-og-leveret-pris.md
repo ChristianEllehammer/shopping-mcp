@@ -24,7 +24,7 @@
 Kurven pr. kilde (`contract/basket.py`, værktøjet `compare_offers_basket`) følger de samme fragtregler, når kilden ingen leveringsvilkår har. Så vælges hver vare efter leveret pris for linjen. Siger kilden, at fragten gælder pr. ordre, prøves det også, om det kan betale sig at samle varer hos én forhandler. Det er en grådig gennemgang, ikke et bevist minimum.
 
 - Et tilbud, der er kendt på lager, vælges før et billigere med ukendt lager, for det sidste kan ikke rangeres. Linjen siger det, når et udeladt tilbud kan være billigere.
-- Priser sammenlignes kun inden for én valuta. En kurv bruger den valuta, der dækker flest varer. Mangler valutaen, er der ingen total, og er kurvene i forskellige valutaer, rangeres ingen af dem.
+- Priser sammenlignes kun inden for én valuta. En kurv bruger den valuta, der dækker flest varer. Dækker flere lige mange, bruges den med flest tilbud, der kan rangeres. Mangler valutaen, er der ingen total, og er kurvene i forskellige valutaer, rangeres ingen af dem.
 
 **d) Ikke i kildelaget.** Prishistorik og prisovervågning hører til det program, der bruger kilderne. Kildelaget har ingen lagring og ingen planlægning: det svarer på, hvad der gælder nu, med `observed_at`. Det gælder også for Klarna-kilden.
 

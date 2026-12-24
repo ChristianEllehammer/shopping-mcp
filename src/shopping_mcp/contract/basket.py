@@ -14,7 +14,13 @@ from decimal import Decimal
 
 from shopping_mcp.contract.delivered import delivered_price, merchant_of, merchant_shipping
 from shopping_mcp.contract.matching import MatchKind, MatchResult, match
-from shopping_mcp.contract.model import DeliveryTerms, Offer, ShippingScope, Wanted
+from shopping_mcp.contract.model import (
+    DeliveryTerms,
+    Offer,
+    ShippingScope,
+    Wanted,
+    stated_currency,
+)
 from shopping_mcp.contract.states import Unknown, is_known
 
 
@@ -52,6 +58,8 @@ class BasketComparison:
 
 Scored = tuple[MatchResult, Offer]
 
+_OTHER_CURRENCY = "Tilbud i en anden eller ukendt valuta er ikke regnet med."
+
 
 def _line_cost(offer: Offer, quantity: int) -> Decimal:
     """Goods plus one shipping charge for the line. Only for a known delivered price."""
@@ -59,7 +67,7 @@ def _line_cost(offer: Offer, quantity: int) -> Decimal:
 
 
 def _currency(offer: Offer) -> str:
-    return offer.market.currency or ""
+    return stated_currency(offer)
 
 
 def _cheapest(pool: list[Scored], quantity: int, delivered: bool) -> Scored:
@@ -87,14 +95,24 @@ def _in_one_currency(pool: list[Scored], wanted: str) -> list[Scored]:
     """Prices are only compared within one currency: `wanted` if the pool has it, else the
     first one that is stated."""
     seen = [_currency(o) for _, o in pool]
-    keep = wanted if wanted in seen else next(filter(None, seen), "")
+    keep = wanted if wanted and wanted in seen else next(filter(None, seen), "")
     return [x for x in pool if _currency(x[1]) == keep]
 
 
-def _common_currency(pools: list[list[Scored]]) -> str:
-    """The stated currency that covers most of the list; the first one seen on a tie."""
-    cover = Counter(c for p in pools for c in dict.fromkeys(_currency(o) for _, o in p) if c)
-    return cover.most_common(1)[0][0] if cover else ""
+def _common_currency(pools: list[list[Scored]], delivered: bool) -> str:
+    """The stated currency that covers most of the list. On a tie: the one that covers most of
+    it with offers that could be ranked, then the first one seen."""
+
+    def rankable(offer: Offer) -> bool:
+        cost = delivered_price(offer) if delivered else offer.price
+        return offer.in_stock is True and is_known(cost)
+
+    cover: Counter[str] = Counter()
+    usable: Counter[str] = Counter()
+    for pool in pools:
+        cover.update(c for c in dict.fromkeys(_currency(o) for _, o in pool) if c)
+        usable.update({_currency(o) for _, o in pool if rankable(o)})
+    return max(cover, key=lambda c: (cover[c], usable[c]), default="")
 
 
 def _line(wanted: Wanted, chosen: Scored, pool: list[Scored], delivered: bool) -> BasketLine:
@@ -140,7 +158,7 @@ def pick(
         pool = _in_one_currency(every, currency)
         line = _line(wanted, _cheapest(pool, wanted.quantity, delivered), pool, delivered)
         if len(pool) < len(every):
-            line.notes.append("Tilbud i en anden eller ukendt valuta er ikke regnet med.")
+            line.notes.append(_OTHER_CURRENCY)
         return line
     scored = [(match(wanted, o), o) for o in offers]
     notes = []
@@ -190,6 +208,8 @@ def _share_shipping(lines: list[BasketLine], pools: list[list[Scored]]) -> list[
                     fee = line.offer.shipping_cost
                     paid = line.line_total + fee if is_known(fee) else None
                     if paid is None or there.line_total < paid:
+                        if _OTHER_CURRENCY in line.notes:
+                            there.notes.append(_OTHER_CURRENCY)
                         line = there
                 trial.append(line)
             new, old = total(trial), total(lines)
@@ -208,7 +228,7 @@ def build(
     delivered = terms is None
     pairs = list(zip(wanted, offers, strict=True))
     pools = [_pool(w, o, allow_substitutes) for w, o in pairs]
-    currency = _common_currency(pools)
+    currency = _common_currency(pools, delivered)
     lines = [pick(w, o, allow_substitutes, delivered, currency) for w, o in pairs]
     if delivered:
         lines = _share_shipping(lines, [_in_one_currency(p, currency) for p in pools])

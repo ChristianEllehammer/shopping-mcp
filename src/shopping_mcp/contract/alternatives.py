@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from shopping_mcp.contract.delivered import by_merchant, merchant_shipping
-from shopping_mcp.contract.model import Offer
+from shopping_mcp.contract.model import Offer, stated_currency
 from shopping_mcp.contract.states import Unknown, is_known
 
 
@@ -80,7 +80,7 @@ def evaluate(alt: Alternative, currency: str | None = None) -> AlternativeResult
         if comps and not all(c.verified for c in comps):
             flags.append(f"Indhold af {ln.need} er uverificeret (kun navne).")
 
-    currencies = {ln.offer.market.currency or "" for ln in found}
+    currencies = {stated_currency(ln.offer) for ln in found}
     wrong_currency = (
         "" in currencies
         or len(currencies) > 1
@@ -132,7 +132,7 @@ def compare_alternatives(
         raise ValueError("Tolerancen kan ikke være negativ.")
     if currency is None:  # no currency given: every offer in every alternative must agree
         seen = {
-            ln.offer.market.currency or ""
+            stated_currency(ln.offer)
             for a in alternatives
             for ln in a.lines
             if ln.offer is not None

@@ -155,6 +155,11 @@ class Offer:
         return Identifiers(base.gtin, v.mpn or base.mpn, v.sku or base.sku, base.other_gtins)
 
 
+def stated_currency(offer: Offer) -> str:
+    """The offer's currency, or "" when it is missing or only spaces."""
+    return (offer.market.currency or "").strip()
+
+
 @dataclass(frozen=True)
 class Wanted:
     """What the human is looking for: words and, when known, exact numbers."""
