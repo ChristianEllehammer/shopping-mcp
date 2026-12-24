@@ -18,6 +18,7 @@ Configuration (environment):
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 from datetime import UTC, datetime
@@ -56,6 +57,7 @@ NAME = "klarna-app"
 MAX_IDS = 50  # product identifiers per listings call (APP: more is a 400)
 MAX_QUERY = 100  # characters; longer queries degrade results
 MAX_PRODUCTS = 100
+MAX_BYTES = 5_000_000  # a larger answer is refused, not read into memory
 RETRIES = 2  # extra attempts on timeouts, network errors and 5xx
 CURRENCIES = {"DK": "DKK", "SE": "SEK", "NO": "NOK"}
 
@@ -94,13 +96,14 @@ def _text(value: Any) -> str | None:
 def _web_url(value: Any) -> str | None:
     """An http or https address with a host, else None: the human may click it."""
     text = (_text(value) or "").strip()
-    if not text.isprintable():
+    if not text.isprintable() or " " in text:
         return None
     try:
         parts = urlsplit(text)
+        _ = parts.port  # raises on a port that is not a number
     except ValueError:
         return None
-    return text if parts.scheme in ("http", "https") and parts.netloc else None
+    return text if parts.scheme in ("http", "https") and parts.hostname else None
 
 
 def _list(body: Any, key: str) -> list | None:
@@ -119,7 +122,9 @@ def _money(raw: Any, currency: str, what: str, allow_zero: bool = False) -> Deci
     charge may be an explicit 0)."""
     if not isinstance(raw, dict):
         return Unknown(f"{what} er ikke oplyst.")
-    text = raw.get("value", raw.get("amount"))
+    text = raw.get("value")
+    if text in (None, ""):
+        text = raw.get("amount")
     if text in (None, ""):
         return Unknown(f"{what} er ikke oplyst.")
     if raw.get("currency") != currency:
@@ -133,7 +138,7 @@ def _money(raw: Any, currency: str, what: str, allow_zero: bool = False) -> Deci
             return unreadable
         if value != value.quantize(CENT) or (value == 0 and not allow_zero):
             return unreadable
-        return value.quantize(CENT)
+        return abs(value.quantize(CENT))  # abs: "-0.00" is 0.00
     except InvalidOperation:
         return unreadable
 
@@ -228,12 +233,10 @@ class KlarnaAppProvider(Provider):
             "User-Agent": USER_AGENT,
             "Accept": "application/json",
         }
-        resp = None
+        resp, body = None, None
         for attempt in range(RETRIES + 1):
             try:
-                resp = await self._client.get(
-                    url, params=params, headers=headers, follow_redirects=False
-                )
+                resp, body = await self._fetch(url, params, headers)
             except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError) as exc:
                 if attempt == RETRIES:
                     return self._down(f"Klarna APP svarer ikke ({type(exc).__name__}).")
@@ -247,7 +250,22 @@ class KlarnaAppProvider(Provider):
                 if attempt == RETRIES:
                     return self._down(f"Klarna APP svarer {resp.status_code}. Prøv igen senere.")
             await self._sleep(0.5 * 2**attempt)
-        return self._read(resp)
+        return self._read(resp, body)
+
+    async def _fetch(
+        self, url: str, params: dict[str, Any], headers: dict[str, str]
+    ) -> tuple[httpx.Response, bytes | None]:
+        """The response and its body. None: the body is larger than MAX_BYTES and was dropped."""
+        async with self._client.stream(
+            "GET", url, params=params, headers=headers, follow_redirects=False
+        ) as resp:
+            body = bytearray()
+            if resp.status_code == 200:
+                async for chunk in resp.aiter_bytes():
+                    body += chunk
+                    if len(body) > MAX_BYTES:
+                        return resp, None
+            return resp, bytes(body)
 
     @staticmethod
     def _rate_limited(resp: httpx.Response) -> str:
@@ -255,7 +273,7 @@ class KlarnaAppProvider(Provider):
         after = f" Prøv igen om {wait} sekunder." if wait.isdigit() else " Prøv igen om lidt."
         return "Klarna APP siger, at der er for mange kald (429)." + after
 
-    def _read(self, resp: httpx.Response) -> Outcome[Any]:
+    def _read(self, resp: httpx.Response, body: bytes | None) -> Outcome[Any]:
         code = resp.status_code
         if resp.url.host != urlsplit(self._base).hostname:
             return self._down("Klarna APP svarede fra en anden adresse: afvist.")
@@ -267,9 +285,11 @@ class KlarnaAppProvider(Provider):
             return self._down("Klarna APP svarede med en omdirigering: ikke fulgt.")
         if code != 200:
             return self._down(f"Klarna APP svarer {code}.")
+        if body is None:
+            return self._down("Klarna APP svarede med for meget data: afvist.")
         try:
-            return Outcome.ok(resp.json())
-        except ValueError:
+            return Outcome.ok(json.loads(body))
+        except (ValueError, RecursionError):
             return self._down("Klarna APP svarede ikke med læsbar JSON.")
 
     def _bad_shape(self) -> Outcome[Any]:

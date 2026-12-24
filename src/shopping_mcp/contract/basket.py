@@ -8,6 +8,7 @@ is listed with the reasons, and is never called the cheapest (docs/adr/0020).
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -57,12 +58,18 @@ def _line_cost(offer: Offer, quantity: int) -> Decimal:
     return offer.price * quantity + offer.shipping_cost
 
 
+def _currency(offer: Offer) -> str:
+    return offer.market.currency or ""
+
+
 def _cheapest(pool: list[Scored], quantity: int, delivered: bool) -> Scored:
+    """Known stock with a known cost first: a cheaper offer of unknown stock could not be ranked."""
     if delivered:  # no delivery terms: the offer's own shipping is part of what is paid
         full = [x for x in pool if is_known(delivered_price(x[1]))]
-        if full:
+        if full := [x for x in full if x[1].in_stock is True] or full:
             return min(full, key=lambda x: _line_cost(x[1], quantity))
     priced = [x for x in pool if is_known(x[1].price)]
+    priced = [x for x in priced if x[1].in_stock is True] or priced
     return min(priced, key=lambda x: x[1].price) if priced else pool[0]
 
 
@@ -76,29 +83,64 @@ def _pool(wanted: Wanted, offers: list[Offer], allow_substitutes: bool) -> list[
     return []
 
 
-def _line(wanted: Wanted, chosen: Scored) -> BasketLine:
-    m, o = chosen
-    total = o.price * wanted.quantity if is_known(o.price) else o.price
+def _in_one_currency(pool: list[Scored], wanted: str) -> list[Scored]:
+    """Prices are only compared within one currency: `wanted` if the pool has it, else the
+    first one that is stated."""
+    seen = [_currency(o) for _, o in pool]
+    keep = wanted if wanted in seen else next(filter(None, seen), "")
+    return [x for x in pool if _currency(x[1]) == keep]
+
+
+def _common_currency(pools: list[list[Scored]]) -> str:
+    """The stated currency that covers most of the list; the first one seen on a tie."""
+    cover = Counter(c for p in pools for c in dict.fromkeys(_currency(o) for _, o in p) if c)
+    return cover.most_common(1)[0][0] if cover else ""
+
+
+def _line(wanted: Wanted, chosen: Scored, pool: list[Scored], delivered: bool) -> BasketLine:
+    m, best = chosen
+    quantity = wanted.quantity
+    total = best.price * quantity if is_known(best.price) else best.price
     status = "exact" if m.kind is MatchKind.EXACT else "substitute"
-    return BasketLine(wanted, status, o, total, list(m.reasons))
+    line = BasketLine(wanted, status, best, total, list(m.reasons))
+    if not is_known(delivered_price(best) if delivered else best.price):
+        return line
+    paid = _line_cost(best, quantity) if delivered else total
+    # The least each offer can cost: its goods, plus its shipping when that is known and counts.
+    least = [
+        (
+            o,
+            o.price * quantity
+            + (o.shipping_cost if delivered and is_known(o.shipping_cost) else 0),
+        )
+        for _, o in pool
+        if is_known(o.price)
+    ]
+    cheaper = [o for o, cost in least if cost < paid]
+    if delivered and any(not is_known(o.shipping_cost) for o in cheaper):
+        line.notes.append(
+            "Et tilbud, der kan være billigere, har ukendt fragt og er ikke regnet med."
+        )
+    if best.in_stock is True and any(not is_known(o.in_stock) for o in cheaper):
+        line.notes.append(
+            "Et tilbud, der kan være billigere, har ukendt lagerstatus og er ikke regnet med."
+        )
+    return line
 
 
 def pick(
-    wanted: Wanted, offers: list[Offer], allow_substitutes: bool, delivered: bool = False
+    wanted: Wanted,
+    offers: list[Offer],
+    allow_substitutes: bool,
+    delivered: bool = False,
+    currency: str = "",
 ) -> BasketLine:
     """The cheapest acceptable offer for one item: by delivered price when `delivered`."""
-    if pool := _pool(wanted, offers, allow_substitutes):
-        chosen = _cheapest(pool, wanted.quantity, delivered)
-        line, best = _line(wanted, chosen), chosen[1]
-        cheaper_unknown = delivered and is_known(delivered_price(best))
-        cheaper_unknown = cheaper_unknown and any(
-            not is_known(o.shipping_cost) and is_known(o.price) and o.price < best.price
-            for _, o in pool
-        )
-        if cheaper_unknown:
-            line.notes.append(
-                "Et tilbud med lavere varepris har ukendt fragt og er ikke regnet med."
-            )
+    if every := _pool(wanted, offers, allow_substitutes):
+        pool = _in_one_currency(every, currency)
+        line = _line(wanted, _cheapest(pool, wanted.quantity, delivered), pool, delivered)
+        if len(pool) < len(every):
+            line.notes.append("Tilbud i en anden eller ukendt valuta er ikke regnet med.")
         return line
     scored = [(match(wanted, o), o) for o in offers]
     notes = []
@@ -116,6 +158,8 @@ def _share_shipping(lines: list[BasketLine], pools: list[list[Scored]]) -> list[
 
     def total(chosen: list[BasketLine]) -> Decimal | None:
         found = [ln for ln in chosen if ln.offer is not None]
+        if len({_currency(ln.offer) for ln in found}) > 1:
+            return None
         shipping, _ = merchant_shipping([ln.offer for ln in found])
         if not is_known(shipping) or not all(is_known(ln.line_total) for ln in found):
             return None
@@ -137,11 +181,12 @@ def _share_shipping(lines: list[BasketLine], pools: list[list[Scored]]) -> list[
                     x
                     for x in pool
                     if merchant_of(x[1]) == name
+                    and x[1].shipping_scope is ShippingScope.PER_ORDER
                     and x[1].in_stock is True
                     and is_known(delivered_price(x[1]))
                 ]
                 if own and is_known(line.line_total):
-                    there = _line(line.wanted, min(own, key=lambda x: x[1].price))
+                    there = _line(line.wanted, min(own, key=lambda x: x[1].price), pool, True)
                     fee = line.offer.shipping_cost
                     paid = line.line_total + fee if is_known(fee) else None
                     if paid is None or there.line_total < paid:
@@ -162,9 +207,11 @@ def build(
 ) -> ProviderBasket:
     delivered = terms is None
     pairs = list(zip(wanted, offers, strict=True))
-    lines = [pick(w, o, allow_substitutes, delivered) for w, o in pairs]
+    pools = [_pool(w, o, allow_substitutes) for w, o in pairs]
+    currency = _common_currency(pools)
+    lines = [pick(w, o, allow_substitutes, delivered, currency) for w, o in pairs]
     if delivered:
-        lines = _share_shipping(lines, [_pool(w, o, allow_substitutes) for w, o in pairs])
+        lines = _share_shipping(lines, [_in_one_currency(p, currency) for p in pools])
     return from_lines(provider, lines, terms)
 
 
@@ -182,15 +229,16 @@ def from_lines(
     if no_stock:
         unknowns.append("Lagerstatus mangler: " + ", ".join(no_stock))
     complete = bool(lines) and not missing
-    mixed = len({ln.offer.market.currency for ln in found}) > 1
+    currencies = {_currency(ln.offer) for ln in found}
+    mixed = len(currencies) > 1 or "" in currencies
     if mixed:
-        unknowns.append("Blandede valutaer: beløb lægges aldrig sammen.")
+        unknowns.append("Blandede eller ukendte valutaer: beløb lægges aldrig sammen.")
     items_total: Decimal | Unknown = Unknown("Varerne er ikke komplette eller mangler pris.")
     if complete and not no_price and not mixed:
         items_total = sum((ln.line_total for ln in found), Decimal(0))
     shipping, flags = _shipping(items_total, terms, found)
     if mixed:
-        shipping = Unknown("Blandede valutaer: fragt lægges ikke sammen.")
+        shipping = Unknown("Blandede eller ukendte valutaer: fragt lægges ikke sammen.")
     if is_known(items_total) and not is_known(shipping):
         unknowns.append("Fragt er ikke oplyst.")
     if is_known(items_total) and is_known(shipping):
@@ -230,12 +278,18 @@ def _shipping(
 
 
 def compare(baskets: list[ProviderBasket]) -> BasketComparison:
-    """Rank complete baskets with a known total and known stock. Nothing else is ranked."""
+    """Rank complete baskets with a known total and known stock, all in one currency.
+    Nothing else is ranked: two currencies are never compared."""
     rankable = [b for b in baskets if b.complete and is_known(b.total) and not b.unknown_stock]
+    currencies = {_currency(ln.offer) for b in rankable for ln in b.lines if ln.offer}
+    if len(currencies) > 1:
+        rankable = []
     names = [b.provider for b in sorted(rankable, key=lambda b: b.total)]
     skipped = [b.provider for b in baskets if b.provider not in names]
     if names:
         summary = f"Billigst komplette kurv: {names[0]}."
+    elif len(currencies) > 1:
+        summary = "Kurvene er i forskellige valutaer og sammenlignes ikke. Ingen er kaldt billigst."
     else:
         summary = "Ingen kurv er komplet med kendt pris. Ingen er kaldt billigst."
     if skipped:

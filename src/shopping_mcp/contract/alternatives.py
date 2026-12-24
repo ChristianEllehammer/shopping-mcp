@@ -98,6 +98,8 @@ def evaluate(alt: Alternative, currency: str | None = None) -> AlternativeResult
         items = sum((ln.offer.price * ln.quantity for ln in found), Decimal(0))
 
     shipping, merchants = _shipping(found, reasons, flags)
+    if wrong_currency or not found:
+        shipping = Unknown("Fragt kan ikke lægges sammen: ingen tilbud eller ikke én valuta.")
     if complete and is_known(items) and is_known(shipping):
         total: Decimal | Unknown = items + shipping
     else:
@@ -126,6 +128,8 @@ def compare_alternatives(
 ) -> AlternativesComparison:
     """Rank rankable alternatives by delivered total. Within `tolerance` kr. of the cheapest,
     the one with fewest merchants wins. Nothing unrankable is ever called cheapest."""
+    if tolerance < 0:
+        raise ValueError("Tolerancen kan ikke være negativ.")
     if currency is None:  # no currency given: every offer in every alternative must agree
         seen = {
             ln.offer.market.currency or ""
