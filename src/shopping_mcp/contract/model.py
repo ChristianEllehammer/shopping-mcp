@@ -8,7 +8,7 @@ market says otherwise. The market is configuration, not architecture.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -58,6 +58,23 @@ class Attribute:
 
 
 @dataclass(frozen=True)
+class Component:
+    """One part of a bundle (kombipakke), by number or, failing that, by name only."""
+
+    gtin: str | None = None
+    mpn: str | None = None
+    name: str | None = None
+    quantity: int = 1
+
+    @property
+    def verified(self) -> bool:
+        """Known by a number. A name alone proves nothing about the contents (docs/adr/0021)."""
+        from shopping_mcp.contract.matching import valid_gtin  # matching imports this module
+
+        return valid_gtin(self.gtin) or bool(self.mpn and self.mpn.strip())
+
+
+@dataclass(frozen=True)
 class Identity:
     """The product itself, whoever sells it."""
 
@@ -65,6 +82,11 @@ class Identity:
     brand: str | None = None
     ids: Identifiers = field(default_factory=Identifiers)
     attributes: tuple[Attribute, ...] = ()
+    components: tuple[Component, ...] = ()  # set only for a bundle
+
+    @property
+    def is_bundle(self) -> bool:
+        return bool(self.components)
 
 
 @dataclass(frozen=True)
@@ -94,6 +116,14 @@ class GroceryFacts:
     price_over_limit: Decimal | None = None
 
 
+class ShippingScope(StrEnum):
+    """Whether one shipping charge covers all of a merchant's items in an order."""
+
+    PER_ORDER = "per_order"  # the provider says so: charged once per merchant
+    PER_OFFER = "per_offer"  # the provider says each offer carries its own charge
+    UNSTATED = "unstated"  # not said: counted per offer and flagged (docs/adr/0021)
+
+
 @dataclass(frozen=True)
 class Offer:
     provider: str
@@ -113,6 +143,8 @@ class Offer:
     )
     url: str | None = None
     grocery: GroceryFacts | None = None
+    merchant: str | None = None  # who sells it (id or name), when the provider says
+    shipping_scope: ShippingScope = ShippingScope.UNSTATED
 
     @property
     def ids(self) -> Identifiers:
@@ -121,6 +153,11 @@ class Offer:
         if v.gtin:
             return Identifiers(v.gtin, v.mpn or base.mpn, v.sku or base.sku, v.other_gtins)
         return Identifiers(base.gtin, v.mpn or base.mpn, v.sku or base.sku, base.other_gtins)
+
+
+def stated_currency(offer: Offer) -> str:
+    """The offer's currency, or "" when it is missing or only spaces."""
+    return (offer.market.currency or "").strip()
 
 
 @dataclass(frozen=True)
@@ -134,6 +171,7 @@ class Wanted:
     brand: str | None = None
     condition: Condition = Condition.NEW
     attributes: tuple[Attribute, ...] = ()
+    components: tuple[Component, ...] = ()  # set when the human wants a particular bundle
 
 
 @dataclass(frozen=True)
@@ -152,6 +190,11 @@ class DeliveryTerms:
     delivery_mode: str | None = None
     pickup_store: str | None = None
     delivery_day: date | None = None
+
+
+def with_components(offer: Offer, components: tuple[Component, ...]) -> Offer:
+    """The same offer, declared to be a bundle with these contents."""
+    return replace(offer, identity=replace(offer.identity, components=tuple(components)))
 
 
 @dataclass(frozen=True)

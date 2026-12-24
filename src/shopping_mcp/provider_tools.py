@@ -5,6 +5,8 @@ basket without guessing. Everything here only reads. Nothing here writes, orders
 from __future__ import annotations
 
 import asyncio
+import logging
+from collections.abc import Awaitable
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -17,6 +19,8 @@ from shopping_mcp.contract.provider import Provider
 from shopping_mcp.contract.registry import all_providers
 from shopping_mcp.contract.serialize import plain
 from shopping_mcp.contract.states import Capability, Outcome
+
+log = logging.getLogger(__name__)
 
 Providers = Annotated[
     list[str] | None,
@@ -43,6 +47,15 @@ def _pick(names: list[str] | None) -> dict[str, Provider]:
     if unknown:
         raise ToolError(f"Ukendt kilde: {', '.join(unknown)}. Kendte: {', '.join(sorted(found))}.")
     return {n: found[n] for n in names}
+
+
+async def _isolated(p: Provider, call: Awaitable[Any]) -> Any:
+    """One source that raises is unavailable; the other sources still answer."""
+    try:
+        return await call
+    except Exception as exc:
+        log.exception("%s failed", p.name, exc_info=exc)
+        return Outcome.unavailable(f"{p.label}: uventet fejl ({type(exc).__name__}).")
 
 
 @_tool(READ)
@@ -75,7 +88,12 @@ async def search_offers(
     observed_at). Kun læsning."""
     limit = max(1, min(limit, MAX_RESULTS))
     chosen = _pick(providers)
-    outcomes = await asyncio.gather(*(p.search(query, limit) for p in chosen.values()))
+    outcomes = await asyncio.gather(
+        *(_isolated(p, p.search(query, limit)) for p in chosen.values())
+    )
+    for outcome in outcomes:  # a source may count products, not offers: cap the answer here
+        if outcome.is_ok and outcome.value:
+            outcome.value = outcome.value[:limit]
     return _out(plain(dict(zip(chosen, outcomes, strict=True))))
 
 
@@ -122,7 +140,9 @@ async def compare_offers_basket(
     if len(items) > MAX_ITEMS:
         raise ToolError(f"Højst {MAX_ITEMS} varer pr. kald.")
     chosen = _pick(providers)
-    results = await asyncio.gather(*(_basket(p, items, allow_substitutes) for p in chosen.values()))
+    results = await asyncio.gather(
+        *(_isolated(p, _basket(p, items, allow_substitutes)) for p in chosen.values())
+    )
     baskets = [r for r in results if isinstance(r, basket.ProviderBasket)]
     skipped = {n: r for n, r in zip(chosen, results, strict=True) if isinstance(r, Outcome)}
     return _out(plain({"comparison": basket.compare(baskets), "skipped": skipped}))

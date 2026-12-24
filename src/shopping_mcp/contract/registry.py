@@ -19,6 +19,22 @@ def _demo_on() -> bool:
     return os.environ.get(fake.ENV, "").strip().lower() in {"1", "true", "yes", "on"}
 
 
+_klarna_cache: dict[str, Provider] = {}  # token -> provider: one HTTP client per token
+
+
+def _klarna() -> Provider | None:
+    """Klarna APP is partner-gated: off unless the token is set, so default behaviour is unchanged."""
+    from shopping_mcp.stores import klarna_app
+
+    token = klarna_app.token_from_env()
+    if not token:
+        return None
+    if token not in _klarna_cache:
+        _klarna_cache.clear()
+        _klarna_cache[token] = klarna_app.KlarnaAppProvider(token=token)
+    return _klarna_cache[token]
+
+
 def all_providers() -> dict[str, Provider]:
     """Stores keep their own instances (app._store), so login state is shared."""
     from shopping_mcp import app
@@ -29,4 +45,6 @@ def all_providers() -> dict[str, Provider]:
         for p in fake.demo_providers().values():
             register(p)
     found.update(_extra)
+    if klarna := _klarna():
+        found.setdefault(klarna.name, klarna)
     return found

@@ -79,7 +79,9 @@ async def quote(
             quantity, _, size = parse_item(item)
             if line.offer and line.offer.grocery:
                 product = _product(line.offer)
-                quantity = packs(size, quantity, product) or pieces(size, quantity, product) or quantity
+                quantity = (
+                    packs(size, quantity, product) or pieces(size, quantity, product) or quantity
+                )
             line.wanted = Wanted(item, quantity)
             display = {
                 "item": item,

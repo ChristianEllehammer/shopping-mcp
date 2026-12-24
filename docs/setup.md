@@ -73,3 +73,5 @@ Fjern `env`, hvis agenten kun skal læse.
 Spørg så: *"Vi har 4.000 kr. til mad om måneden. Lav ugens madplan."* Første gang spørger agenten, hvem der spiser, hvad I kan lide og hvilken butik. Åbn butikkens hjemmeside for at tjekke kurven, vælge tid og betale.
 
 **Demo-kilder.** `SHOPPING_ENABLE_DEMO_PROVIDERS=1` tilføjer syntetiske kilder (`demo-a`, `demo-b`, `demo-orders`, `demo-down`) til `list_providers`, `search_offers` og `compare_offers_basket`. De bruger intet netværk og ingen rigtige butikker.
+
+**Klarna APP.** Har du fået et token fra Klarnas onboarding, så sæt `SHOPPING_KLARNA_APP_TOKEN` i serverens miljø. Så dukker `klarna-app` op i `list_providers`, `search_offers` og `compare_offers_basket`. Uden token er kilden slået fra. Se [docs/providers.md](providers.md#klarna-agentic-product-protocol-app).

@@ -1,0 +1,398 @@
+{
+ "_comment": "SYNTETISK: opfundne priser, forhandlere og EAN (GS1 intern 200-serie). Formen følger Klarna APP's OpenAPI-fil og dokumentation, ikke et rigtigt svar. Ingen rigtige tilbud.",
+ "observed_at": "2026-12-08T09:00:00+00:00",
+ "gtin14": {
+  "1": "02000000000619",
+  "2": "02000000000626",
+  "3": "02000000000633",
+  "4": "02000000000640",
+  "5": "02000000000657"
+ },
+ "products": [
+  {
+   "product": {
+    "productIdentifier": "krn:kpdc:product:9000000001",
+    "name": "MX Master 4 Graphite",
+    "brand": {
+     "name": "Logitech",
+     "logoUrl": null
+    },
+    "categoryName": "Mus og tastaturer",
+    "subcategoryName": null,
+    "klarnaProductPageUrl": "https://example.invalid/p/1",
+    "imageUrl": null,
+    "gtin14s": [
+     "02000000000619"
+    ],
+    "itemCondition": "NEW",
+    "attributes": []
+   },
+   "offers": [
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop A",
+      "merchantProductSku": "A-M4",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-A",
+     "price": {
+      "value": "899.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "IN_STOCK",
+     "deliveryTime": {
+      "minDays": 1,
+      "maxDays": 2
+     },
+     "paymentMethods": [],
+     "attributes": [],
+     "gtin14": "02000000000619"
+    },
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop B",
+      "merchantProductSku": "B-M4",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-B",
+     "price": {
+      "value": "879.00",
+      "currency": "DKK"
+     },
+     "shippingCost": null,
+     "stockStatus": "IN_STOCK",
+     "deliveryTime": {
+      "minDays": 2,
+      "maxDays": 3
+     },
+     "paymentMethods": [],
+     "attributes": [],
+     "gtin14": "02000000000619"
+    }
+   ]
+  },
+  {
+   "product": {
+    "productIdentifier": "krn:kpdc:product:9000000002",
+    "name": "MX Master 3S Graphite",
+    "brand": {
+     "name": "Logitech",
+     "logoUrl": null
+    },
+    "categoryName": "Mus og tastaturer",
+    "subcategoryName": null,
+    "klarnaProductPageUrl": "https://example.invalid/p/2",
+    "imageUrl": null,
+    "gtin14s": [
+     "02000000000626"
+    ],
+    "itemCondition": "NEW",
+    "attributes": []
+   },
+   "offers": [
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop A",
+      "merchantProductSku": "A-M3S",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-A",
+     "price": {
+      "value": "699.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "49.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "OUT_OF_STOCK",
+     "deliveryTime": {
+      "minDays": 1,
+      "maxDays": 2
+     },
+     "paymentMethods": [],
+     "attributes": []
+    },
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop B",
+      "merchantProductSku": "B-M3S",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-B",
+     "price": {
+      "amount": "679.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "39.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "IN_STOCK",
+     "deliveryTime": {
+      "minDays": 2,
+      "maxDays": 4
+     },
+     "paymentMethods": [],
+     "attributes": []
+    },
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Used",
+      "merchantProductSku": "U-M3S",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Used",
+     "price": {
+      "value": "399.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "39.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "IN_STOCK",
+     "deliveryTime": {
+      "minDays": null,
+      "maxDays": null
+     },
+     "paymentMethods": [],
+     "attributes": [],
+     "condition": "USED"
+    }
+   ]
+  },
+  {
+   "product": {
+    "productIdentifier": "krn:kpdc:product:9000000003",
+    "name": "MX Keys S Nordic Graphite",
+    "brand": {
+     "name": "Logitech",
+     "logoUrl": null
+    },
+    "categoryName": "Mus og tastaturer",
+    "subcategoryName": null,
+    "klarnaProductPageUrl": "https://example.invalid/p/3",
+    "imageUrl": null,
+    "gtin14s": [
+     "02000000000633"
+    ],
+    "itemCondition": "NEW",
+    "attributes": []
+   },
+   "offers": [
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop A",
+      "merchantProductSku": "A-KS",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-A",
+     "price": {
+      "value": "899.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "IN_STOCK",
+     "deliveryTime": {
+      "minDays": 1,
+      "maxDays": 2
+     },
+     "paymentMethods": [],
+     "attributes": []
+    },
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop B",
+      "merchantProductSku": "B-KS",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-B",
+     "price": {
+      "value": "929.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "39.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "IN_STOCK",
+     "deliveryTime": {
+      "minDays": 2,
+      "maxDays": 3
+     },
+     "paymentMethods": [],
+     "attributes": []
+    }
+   ]
+  },
+  {
+   "product": {
+    "productIdentifier": "krn:kpdc:product:9000000004",
+    "name": "MX Keys S Combo Nordic",
+    "brand": {
+     "name": "Logitech",
+     "logoUrl": null
+    },
+    "categoryName": "Mus og tastaturer",
+    "subcategoryName": null,
+    "klarnaProductPageUrl": "https://example.invalid/p/4",
+    "imageUrl": null,
+    "gtin14s": [
+     "02000000000640"
+    ],
+    "itemCondition": "NEW",
+    "attributes": []
+   },
+   "offers": [
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop A",
+      "merchantProductSku": "A-COMBO",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-A",
+     "price": {
+      "value": "1999.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "IN_STOCK",
+     "deliveryTime": {
+      "minDays": 1,
+      "maxDays": 2
+     },
+     "paymentMethods": [],
+     "attributes": []
+    },
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop B",
+      "merchantProductSku": "B-COMBO",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-B",
+     "price": {
+      "value": "1949.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "49.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "BACKORDER",
+     "deliveryTime": {
+      "minDays": 5,
+      "maxDays": 9
+     },
+     "paymentMethods": [],
+     "attributes": []
+    }
+   ]
+  },
+  {
+   "product": {
+    "productIdentifier": "krn:kpdc:product:9000000005",
+    "name": "MX Palm Rest",
+    "brand": {
+     "name": "Logitech",
+     "logoUrl": null
+    },
+    "categoryName": "Mus og tastaturer",
+    "subcategoryName": null,
+    "klarnaProductPageUrl": "https://example.invalid/p/5",
+    "imageUrl": null,
+    "gtin14s": [
+     "02000000000657"
+    ],
+    "itemCondition": "NEW",
+    "attributes": []
+   },
+   "offers": [
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop A",
+      "merchantProductSku": "A-PR",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-A",
+     "price": {
+      "value": "249.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "0.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "IN_STOCK",
+     "deliveryTime": {
+      "minDays": 1,
+      "maxDays": 2
+     },
+     "paymentMethods": [],
+     "attributes": []
+    },
+    {
+     "offerName": "syntetisk",
+     "merchant": {
+      "merchantName": "Synth Shop B",
+      "merchantProductSku": "B-PR",
+      "international": false
+     },
+     "offerUrl": "https://example.invalid/out/Synth-Shop-B",
+     "price": {
+      "value": "239.00",
+      "currency": "DKK"
+     },
+     "shippingCost": {
+      "value": "39.00",
+      "currency": "DKK"
+     },
+     "stockStatus": "IN_STOCK",
+     "deliveryTime": {
+      "minDays": 2,
+      "maxDays": 3
+     },
+     "paymentMethods": [],
+     "attributes": []
+    }
+   ]
+  }
+ ],
+ "bundles": {
+  "krn:kpdc:product:9000000004": [
+   {
+    "gtin": "02000000000633",
+    "quantity": 1
+   },
+   {
+    "gtin": "02000000000626",
+    "quantity": 1
+   },
+   {
+    "gtin": "02000000000657",
+    "quantity": 1
+   }
+  ]
+ }
+}
